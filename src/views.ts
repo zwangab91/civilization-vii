@@ -29,6 +29,7 @@ import {
   commanderCapacity,
   atWar,
   canSettle,
+  INDEPENDENT_KINDS,
   score,
 } from './engine';
 
@@ -54,7 +55,7 @@ export function header(s: GameState) {
 export function unitPanel(s: GameState, u: Unit) {
   const data = UNITS[u.kind];
   const tile = s.tiles[u.tile];
-  return `<div class="inspector-title"><span class="inspector-icon">${icon(data.icon, 25)}</span><div><span class="eyebrow">${u.owner === 0 ? 'YOUR UNIT' : esc(s.players[u.owner].name)}</span><h2>${data.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="unit-stats">${stat('move', `${u.moves}/${unitMoves(u)} movement`)}${stat('heart', `${u.hp} HP`)}${data.strength ? stat('swords', strength(s, u)) : ''}${data.range ? stat('crosshair', `${data.range} range`) : ''}</div><p class="unit-description">${data.description}</p>${supportingCommander(s, u) ? `<div class="command-support">${icon('flag', 13)} Commander support active</div>` : ''}${
+  return `<div class="inspector-title"><span class="inspector-icon">${icon(data.icon, 25)}</span><div><span class="eyebrow">${u.owner === 0 ? 'YOUR UNIT' : esc(s.players[u.owner].name)}</span><h2>${data.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="unit-stats">${stat('move', `${u.moves}/${unitMoves(u)} movement`)}${stat('heart', `${u.hp} HP`)}${data.strength ? stat('swords', strength(s, u)) : ''}${data.range ? stat('crosshair', `${data.range} range`) : ''}</div><p class="unit-description">${data.description}${u.levyTurns !== undefined ? ` Levied troops · ${u.levyTurns} turns of service remaining.` : ''}</p>${supportingCommander(s, u) ? `<div class="command-support">${icon('flag', 13)} Commander support active</div>` : ''}${
     u.owner === 0
       ? `<div class="unit-actions">${u.kind === 'merchant' ? button('trade-routes', 'Establish trade', 'coins', 'primary small', `data-id="${u.id}"`) : u.kind === 'commander' ? button('army', `Manage army · ${packedUnits(s, u).length}/${commanderCapacity(u)}`, 'flag', 'primary small', `data-id="${u.id}"`) : u.kind === 'settler' ? button('settle', 'Found town', 'flag', 'primary small', `data-id="${u.id}" ${!canSettle(s, u) ? 'disabled' : ''}`) : u.kind === 'builder' ? button('improve', tile.terrain === 'hills' ? 'Build mine' : 'Build farm', 'hammer', 'primary small', `data-id="${u.id}"`) : button('fortify', u.fortified ? 'Fortified' : 'Fortify & heal', 'shield', 'secondary small', `data-id="${u.id}"`)}${button('next-unit', 'Next unit', 'arrow-right', 'text-button')}</div>${(
           s.tradeRoutes ?? []
@@ -76,6 +77,11 @@ export function unitPanel(s: GameState, u: Unit) {
   }`;
 }
 export function tilePanel(s: GameState, tile: Tile) {
+  const power = s.independentPowers?.find((p) => p.id === tile.independentId);
+  if (power && !power.metBy.includes(0))
+    return `<div class="inspector-title"><span class="inspector-icon">${icon('compass', 25)}</span><div><span class="eyebrow">INDEPENDENT TERRITORY</span><h2>An unknown settlement</h2></div>${tool('deselect', 'x', 'Close selection')}</div><p class="unit-description">Explore closer to the settlement center to meet this independent power.</p>`;
+  if (power)
+    return `<div class="inspector-title"><span class="inspector-icon">${icon(INDEPENDENT_KINDS[power.kind].icon, 25)}</span><div><span class="eyebrow">INDEPENDENT TERRITORY</span><h2>${esc(power.name)}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><p class="unit-description">${INDEPENDENT_KINDS[power.kind].name} power · ${power.hostileTo.includes(0) ? 'Hostile garrison' : 'Peaceful relations'} · ${power.hp} defense. This territory is reserved until the settlement is incorporated or dispersed.</p>${button('independent', 'Meet this power', 'handshake', 'secondary small', `data-id="${power.id}"`)}`;
   const y = tileYields(tile),
     terrain = TERRAIN[tile.terrain];
   return `<div class="inspector-title"><span class="inspector-icon">${icon(tile.terrain === 'forest' ? 'tree' : tile.terrain === 'ocean' ? 'waves' : tile.terrain === 'mountain' || tile.terrain === 'hills' ? 'mountain' : 'leaf', 25)}</span><div><span class="eyebrow">${tile.owner === null ? 'UNCLAIMED LAND' : esc(s.players[tile.owner].name)}</span><h2>${tile.district === 'urban' ? 'Urban district' : terrain.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="city-stats">${stat('wheat', y.food, 'food')}${stat('hammer', y.production)}${stat('coins', y.gold, 'gold')}</div><p class="unit-description">${tile.district ? `${tile.district === 'urban' ? `Urban district · ${tile.buildings?.map((b) => BUILDINGS[b].name).join(' + ') || 'Two building slots'}${tile.specialists ? ` · ${tile.specialists} specialists` : ''}` : 'Rural district'}. ` : ''}${tile.resource ? `${esc(tile.resource[0].toUpperCase() + tile.resource.slice(1))} resource. ` : ''}${tile.improvement ? `Improved with a ${tile.improvement}.` : tile.terrain === 'mountain' ? 'Impassable terrain. A natural border for your empire.' : tile.terrain === 'ocean' ? 'Research Navigation to cross these waters.' : `${terrain.move} movement point${terrain.move > 1 ? 's' : ''} to enter.${terrain.defense ? ` +${terrain.defense} defense.` : ''}`}</p>`;
@@ -91,6 +97,11 @@ export function minimap(s: GameState) {
     if (s.tiles[c.tile].revealed) {
       const t = s.tiles[c.tile];
       cells += `<circle cx="${((c.tile % WIDTH) + (t.r % 2) / 2) * 7 + 3}" cy="${t.r * 5.5 + 3}" r="3" fill="#fff3ca" stroke="#203c37" stroke-width="1.2"/>`;
+    }
+  for (const power of s.independentPowers ?? [])
+    if (s.tiles[power.tile].revealed) {
+      const t = s.tiles[power.tile];
+      cells += `<circle cx="${((power.tile % WIDTH) + (t.r % 2) / 2) * 7 + 3}" cy="${t.r * 5.5 + 3}" r="2.5" fill="${power.hostileTo.includes(0) ? '#d69c89' : '#a4c5c3'}" stroke="#203c37" stroke-width="1"/>`;
     }
   return `<div class="mini-title"><span>${icon('globe', 13)} THE KNOWN WORLD</span><span>${Math.round((s.tiles.filter((t) => t.revealed).length / (WIDTH * HEIGHT)) * 100)}%</span></div><svg role="img" aria-label="World minimap. Click to center the map." viewBox="-3 -3 192 118" data-action="minimap">${cells}<path id="mini-view" d="" fill="none" stroke="#f5e7bc" stroke-width="1"/></svg><div class="mini-bottom"><span>CONTINENTS</span><span>SEED ${s.seed}</span></div>`;
 }

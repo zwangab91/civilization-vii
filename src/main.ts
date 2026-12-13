@@ -55,6 +55,11 @@ import {
   cleanResourceAssignments,
   plunderTradeRoute,
   type AgreementKind,
+  powerAt,
+  INDEPENDENT_KINDS,
+  independentAction,
+  levyIndependent,
+  incorporateIndependent,
 } from './engine';
 import { World } from './world';
 import { icon, crest, esc } from './icons';
@@ -62,6 +67,7 @@ import * as view from './views';
 import * as empire from './empireViews';
 import { armyDialog } from './warfareViews';
 import { diplomacyDialog, tradeDialog } from './diplomacyViews';
+import { independentDialog } from './independentViews';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let state: GameState;
@@ -103,7 +109,8 @@ $('.world-navigation').insertAdjacentHTML(
     view.tool('civics', 'culture', 'Civics and government') +
     view.tool('resources', 'coins', 'Resource allocation') +
     view.tool('trade-routes', 'ship', 'Trade routes') +
-    view.tool('campaign', 'flag', 'Ages and legacies'),
+    view.tool('campaign', 'flag', 'Ages and legacies') +
+    view.tool('independents', 'landmark', 'Independent powers'),
 );
 app.insertAdjacentHTML('beforeend', '<div id="placement-banner" hidden></div>');
 
@@ -310,6 +317,9 @@ function renderMarkers() {
       const selected = unit.id === selectedUnitId;
       html += `<button class="map-unit ${unit.owner === 0 ? 'friendly' : 'foreign'} ${selected ? 'selected' : ''} ${unit.moves === 0 ? 'spent' : ''}" data-action="unit" data-id="${unit.id}" data-tile="${unit.tile}" data-height=".65" style="--faction:${state.players[unit.owner].color}" title="${UNITS[unit.kind].name} · ${unit.hp} HP" aria-label="${unit.owner === 0 ? 'Your' : esc(state.players[unit.owner].name)} ${UNITS[unit.kind].name}" aria-pressed="${selected}">${icon(UNITS[unit.kind].icon, 19)}<span class="unit-health" style="width:${unit.hp * 0.7}%"></span>${unit.owner === 0 && unit.moves > 0 ? '<i class="unit-ready"></i>' : ''}</button>`;
     }
+  for (const power of state.independentPowers ?? [])
+    if (state.tiles[power.tile].revealed)
+      html += `<button class="map-city map-independent" data-action="power-marker" data-id="${power.id}" data-tile="${power.tile}" data-height="1.9" style="--faction:${power.hostileTo.includes(0) ? '#d69c89' : '#a4c5c3'}" aria-label="${esc(power.name)}, independent power"><span class="city-level">${icon(INDEPENDENT_KINDS[power.kind].icon, 15)}</span><b>${esc(power.name)}</b><span class="city-marker-status">${icon(power.suzerain === 0 ? 'crown' : power.hostileTo.includes(0) ? 'swords' : 'handshake', 13)}</span></button>`;
   if (showYields)
     for (const tile of state.tiles)
       if (
@@ -384,6 +394,8 @@ function selectTile(id: number) {
   selectedUnitId = null;
   render();
   playSound();
+  const power = powerAt(state, id);
+  if (power) openDialog('independent', power.id);
 }
 function nextUnit() {
   const units = state.units.filter(
@@ -417,7 +429,7 @@ function hover(id: number | null, x: number, y: number) {
       ? combatPreview(state, attacker, id, ranged)
       : null;
   if (prediction)
-    tooltip.innerHTML = `<div class="combat-preview"><strong>${ranged ? 'Ranged attack' : 'Melee attack'}</strong><span>${prediction.attack} attack · ${prediction.defense} defense</span><b>${prediction.dealt} damage dealt</b><span>${prediction.received} damage received</span>${prediction.city && ranged ? '<small>Melee troops must capture settlements.</small>' : ''}</div>`;
+    tooltip.innerHTML = `<div class="combat-preview"><strong>${ranged ? 'Ranged attack' : 'Melee attack'}</strong><span>${prediction.attack} attack · ${prediction.defense} defense</span><b>${prediction.dealt} damage dealt</b><span>${prediction.received} damage received</span>${(prediction.city || prediction.power) && ranged ? '<small>Melee troops must capture or disperse settlements.</small>' : ''}</div>`;
   tooltip.style.left = `${Math.min(window.innerWidth - 175, x + 20)}px`;
   tooltip.style.top = `${Math.min(window.innerHeight - 180, y + 22)}px`;
 }
@@ -444,7 +456,12 @@ function openDialog(kind: string, id?: number) {
     if (!commander) return;
     html = armyDialog(state, commander);
   } else if (kind === 'diplomacy') html = diplomacyDialog(state);
-  else if (kind === 'trade-routes')
+  else if (kind === 'independents' || kind === 'independent') html = independentDialog(state, id);
+  else if (kind === 'independent-war') {
+    const power = state.independentPowers?.find((p) => p.id === id);
+    html = `<div class="dialog-heading"><span class="eyebrow">AN END TO DIPLOMACY</span><h2>Begin hostilities?</h2><p>Reset your standing with ${esc(power?.name ?? 'this power')}, end your envoy mission, and allow combat with its garrison.</p></div><div class="dialog-actions">${view.button('independent', 'Keep the peace', 'handshake', 'secondary', `data-id="${id}"`)}${view.button('independent-action', 'Begin hostilities', 'swords', 'primary danger', `data-id="${id}" data-kind="hostility"`)}</div>`;
+    size = 'compact';
+  } else if (kind === 'trade-routes')
     html = tradeDialog(
       state,
       state.units.find((u) => u.id === id && u.kind === 'merchant' && u.owner === 0),
@@ -573,9 +590,44 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       'settlement',
       'army',
       'trade-routes',
+      'independents',
+      'independent',
+      'independent-war',
     ].includes(action)
   ) {
     openDialog(action, id);
+    return;
+  }
+  if (action === 'power-marker' || action === 'focus-independent') {
+    const power = state.independentPowers?.find((p) => p.id === id);
+    if (!power) return;
+    if (action === 'power-marker') selectTile(power.tile);
+    else {
+      closeDialog();
+      selectedTile = power.tile;
+      selectedUnitId = null;
+      world?.focus(power.tile);
+      render();
+    }
+    return;
+  }
+  if (
+    action === 'independent-action' ||
+    action === 'levy-independent' ||
+    action === 'incorporate-independent'
+  ) {
+    const error =
+      action === 'levy-independent'
+        ? levyIndependent(state, id)
+        : action === 'incorporate-independent'
+          ? incorporateIndependent(state, id)
+          : independentAction(
+              state,
+              id,
+              element.dataset.kind as 'befriend' | 'support' | 'hostility',
+            );
+    applyAction(error);
+    if (!error) openDialog(action === 'incorporate-independent' ? 'empire' : 'independent', id);
     return;
   }
   if (

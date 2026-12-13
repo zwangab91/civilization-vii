@@ -178,6 +178,7 @@ test('a settler founds a second city through contextual controls', async ({ page
       t.owner === null &&
       ['grassland', 'plains'].includes(t.terrain) &&
       distance(t, state.tiles[state.cities[0].tile]) === 4 &&
+      state.independentPowers!.every((p) => distance(t, state.tiles[p.tile]) >= 4) &&
       !state.units.some((u) => u.tile === t.id),
   )!;
   addUnit(state, 0, 'settler', location.id);

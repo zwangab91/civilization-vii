@@ -13,6 +13,7 @@ import {
   rangedTargets,
   routeActive,
   tileAt,
+  powerAt,
 } from './engine';
 
 const ROOT3 = Math.sqrt(3);
@@ -295,7 +296,10 @@ export class World {
       state.seed +
       ':' +
       state.tiles
-        .map((t) => `${+t.revealed}${t.owner ?? 'n'}${t.improvement ?? ''}${t.district ?? ''}`)
+        .map(
+          (t) =>
+            `${+t.revealed}${t.owner ?? 'n'}${t.improvement ?? ''}${t.district ?? ''}${t.independentId ?? ''}`,
+        )
         .join('');
     if (key !== this.key) {
       this.key = key;
@@ -342,7 +346,7 @@ export class World {
         );
       }
       const hasCity = this.state.cities.some((c) => c.tile === tile.id);
-      if (hasCity || tile.district === 'urban') continue;
+      if (hasCity || powerAt(this.state, tile.id) || tile.district === 'urban') continue;
       if (tile.terrain === 'forest') {
         for (let i = 0; i < 5; i++) {
           const x = p.x + (rand() - 0.5) * 1.25,
@@ -595,6 +599,31 @@ export class World {
           );
         }
       }
+    }
+    for (const power of this.state.independentPowers ?? []) {
+      const tile = this.state.tiles[power.tile];
+      if (!tile.revealed) continue;
+      const p = position(tile),
+        y = elevation(tile),
+        accent = power.hostileTo.includes(0) ? '#b3775a' : '#639392';
+      batch.add(hexGeometry, '#b8b79b', p.x, y + 0.025, p.z, [0.83, 0.05, 0.83]);
+      for (let i = 0; i < 5; i++) {
+        const angle = (i * Math.PI * 2) / 5,
+          x = p.x + Math.sin(angle) * 0.5,
+          z = p.z + Math.cos(angle) * 0.5;
+        batch.add(boxGeometry, '#e5dab9', x, y + 0.19, z, [0.28, 0.33, 0.32], angle);
+        batch.add(coneGeometry, accent, x, y + 0.43, z, [0.27, 0.25, 0.27], angle);
+      }
+      batch.add(boxGeometry, '#d5c8a5', p.x, y + 0.32, p.z, [0.24, 0.58, 0.24]);
+      batch.add(boxGeometry, '#6b7061', p.x + 0.15, y + 0.67, p.z, [0.025, 0.68, 0.025]);
+      batch.add(
+        boxGeometry,
+        power.suzerain === null ? accent : this.state.players[power.suzerain].color,
+        p.x + 0.26,
+        y + 0.92,
+        p.z,
+        [0.23, 0.14, 0.02],
+      );
     }
     batch.finish(this.cityGroup);
   }

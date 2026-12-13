@@ -209,6 +209,7 @@ export function independentAction(
   }
   if (action === 'befriend') {
     if ((power.envoys[owner] ?? 0) > 0) return 'Your envoy mission is already underway.';
+    if ((power.standing[owner] ?? 0) >= 200) return 'Your standing is already at its maximum.';
     if (player.influence < 20) return 'An envoy mission requires 20 influence.';
     player.influence -= 20;
     power.hostileTo = power.hostileTo.filter((id) => id !== owner);

@@ -108,6 +108,11 @@ test('envoys restore peace and earn standing over time, while support spends inf
   assert.equal(independentAction(s, power.id, 'support'), null);
   assert.equal(power.standing[0], 70);
   assert.equal(s.players[0].influence, 365);
+  while (power.standing[0] < 200) assert.equal(independentAction(s, power.id, 'support'), null);
+  const capped = serialize(s);
+  assert.ok(independentAction(s, power.id, 'befriend'));
+  assert.ok(independentAction(s, power.id, 'support'));
+  assert.equal(serialize(s), capped);
   valid(s);
 });
 

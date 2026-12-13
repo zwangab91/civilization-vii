@@ -1,6 +1,6 @@
 # Empires of Earth
 
-A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and procedural assets. **Functional parity has not been reached.** The current build adds campaign, settlement, and warfare systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
+A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and procedural assets. **Functional parity has not been reached.** The current build adds campaign, settlement, warfare, commerce, and independent-power systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
 
 ![Empires of Earth game screenshot](docs/screenshot.png)
 
@@ -35,6 +35,7 @@ The generated `dist/` is a static site with relative asset paths. Fonts, icons, 
 - Ranged targeting and mountain line of sight, siege bonuses, coastal naval production, melee settlement capture, combat previews, terrain defenses, fortification and healing.
 - Commanders pack and transport land armies, deploy onto chosen hexes, support nearby troops, earn combat experience and unlock promotions. AI rivals recruit mixed armies and use ranged fire and commander abilities.
 - Influence-funded research and cultural agreements, support for shared endeavors, open borders, alliances, sanctions, war support and war weariness. Incoming AI proposals wait for a player decision.
+- Independent settlements with discovery, peaceful or hostile relations, timed envoy missions, contested suzerainty, economic and military bonuses, temporary troop levies, incorporation into towns, and garrison combat. AI invests influence and incorporates allies.
 - Merchants establish visible, traversable map routes. Foreign routes import rural resources; capacity, expiration, cancellation, war, blockades and plunder affect the network. Town food supply requires a traversable connection.
 - Modern scientific and cultural victories, capital conquest, score victory at turn 210, and defeat after losing every settlement.
 - Versioned autosaves and portable JSON import/export. Original version-1 saves migrate to the new campaign structure without losing existing progress.
@@ -48,7 +49,8 @@ The generated `dist/` is a static site with relative asset paths. Fonts, icons, 
 4. Train a settler and found a town at least four hexes from other settlements. Towns convert production to gold. At four population they can specialize; nearby cities receive their food. Promotion costs gold and restores a production queue.
 5. Choose technologies and civics independently. Equip policies and allocate improved resources using the world-panel buttons.
 6. Spend influence in Diplomacy to cooperate with rivals or rally support during war. Train a merchant after Currency, travel next to another settlement, and select **Establish trade**. Assign imported resources from an active foreign route in the resource panel.
-7. End turns to advance the economy, research, production, and AI. At an age boundary, choose the civilization and legacy bonus for the next age.
+7. Open **Independent powers** or select a settlement’s teal map marker. Envoys restore peace and add standing over time; support adds standing immediately. Reach 100 standing to become suzerain, or lead an existing suzerain by 20. After five turns as suzerain, incorporation costs 80 influence and 100 gold. Levied troops serve for ten turns.
+8. End turns to advance the economy, research, production, and AI. At an age boundary, choose the civilization and legacy bonus for the next age.
 
 Movement costs vary by terrain. Navigation permits water crossing; mountains are impassable. One deployed unit occupies each hex; packed troops travel with their commander. Melee troops attack by entering hostile hexes. Ranged troops fire at red targets, and mountains block their line of sight. Ranged attacks leave settlements at 1 HP for melee capture. Ships are produced in coastal settlements and use water routes. Fortified units gain defense and heal faster.
 
@@ -75,12 +77,12 @@ npm run format:check
 npm run build
 ```
 
-Browser tests use `/usr/bin/chromium` when available, otherwise Playwright Chromium (`npx playwright install chromium`). Set `CHROMIUM_PATH` for another executable. Tests cover the actual map controls, settlement management, resource and policy choices, age transitions, persistence, battle and victory flows, and mobile layouts. Simulation tests include full multi-age campaigns and migration of an actual version-1 fixture.
+Browser tests use `/usr/bin/chromium` when available, otherwise Playwright Chromium (`npx playwright install chromium`). Set `CHROMIUM_PATH` for another executable. Tests cover the actual map controls, settlement management, resource and policy choices, age transitions, persistence, battle and victory flows, diplomacy, trade, independent-power encounters, and mobile layouts. Simulation tests include full multi-age campaigns and migration of an actual version-1 fixture.
 
-`src/catalog.ts` defines data and types; `engine.ts` coordinates turns and actions; `settlements.ts` implements development and economy; `governance.ts` implements civics, traits and age transitions; `warfare.ts` handles ranged attacks and commanders; `diplomaticSystems.ts` and `trade.ts` handle international agreements and map commerce; `migrations.ts` validates campaign saves. `world.ts` renders the map, `views.ts` and `empireViews.ts` render the interface, and `main.ts` connects controls and persistence.
+`src/catalog.ts` defines data and types; `engine.ts` coordinates turns and actions; `settlements.ts` implements development and economy; `governance.ts` implements civics, traits and age transitions; `warfare.ts` handles ranged attacks and commanders; `diplomaticSystems.ts` and `trade.ts` handle international agreements and map commerce; `independents.ts` handles discovery, standing, suzerainty, levies and garrisons; `migrations.ts` validates campaign saves. `world.ts` renders the map, `views.ts` and `empireViews.ts` render the interface, and `main.ts` connects controls and persistence.
 
 ## Remaining gaps
 
-Independent powers, religion, crisis systems, richer legacy objectives, masteries, multiplayer, deeper AI planning, and content breadth still need implementation. Diplomacy still needs third-party war declarations and coalition planning; trade needs deeper route infrastructure and economic victory projects. Warfare still needs naval commanders, richer promotion trees, reinforcement orders, unit upgrade choices, and army formations. Town supply requires a traversable path of at most eight hexes. AI has full map knowledge. Revealed terrain stays visible; the river is decorative. Source-specific rules and balance require comparison with accessible reference material.
+Religion, crisis systems, richer legacy objectives, masteries, multiplayer, deeper AI planning, and content breadth still need implementation. Independent powers currently use fixed garrisons and local raids, with generic bonuses; mobile independent armies, quests, specialized city-state actions, neutral trade, and target-specific relationship progression remain incomplete. Diplomacy still needs third-party war declarations and coalition planning; trade needs deeper route infrastructure and economic victory projects. Warfare still needs naval commanders, richer promotion trees, reinforcement orders, unit upgrade choices, and army formations. Town supply requires a traversable path of at most eight hexes. AI has full map knowledge. Revealed terrain stays visible; the river is decorative. Source-specific rules and balance require comparison with accessible reference material.
 
 See [the implementation roadmap](docs/ROADMAP.md), [parity acceptance criteria](docs/PARITY.md), and [third-party notices](THIRD_PARTY.md). This is an independent project and is not affiliated with Civilization's creators.

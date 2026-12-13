@@ -8,7 +8,9 @@ The active objective is functional parity with Civilization VII using original i
 - [x] Warfare foundation: ranged, siege and naval units; army commanders, packing/deployment, three promotions, support auras and combat previews.
 - [ ] Warfare depth: naval commanders, formation orders, reinforcement systems, explicit age upgrades and broader promotion trees.
 - [x] Diplomacy and commerce foundation: influence-funded agreements, alliances, sanctions, war support and weariness, incoming AI offers, merchants, map routes, imported resources, blockades, plunder and traversable town supply.
-- [ ] World interaction: independent powers, religion, distant-land objectives, third-party diplomatic coalitions and deeper route infrastructure.
+- [x] Independent-power foundation: discovery, protected territory, influence missions, contested suzerainty, patron bonuses, temporary levies, incorporation, hostile garrisons, AI participation and version-2 migration.
+- [ ] Religion foundation: founding, beliefs, religious units, conversion, AI spread and age-specific objectives.
+- [ ] World interaction: deeper independent-power actions and mobile armies, distant-land objectives, third-party diplomatic coalitions and deeper route infrastructure.
 - [ ] Campaign depth: crises, masteries, age-specific legacy objectives and final projects, overbuilding, government choices and civilization-specific progression.
 - [ ] Setup variety, stronger AI plans, multiplayer synchronization and reconnect behavior.
 - [ ] Visual improvement, content breadth, balance, reference comparison, and full-campaign acceptance review.
