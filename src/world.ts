@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { ArtLibrary } from './rendering/art';
 import { buildGround, buildLandscape } from './rendering/terrain';
+import { buildWater } from './rendering/water';
+import { sceneGeometryKeys } from './rendering/scene-keys';
+import { SEA_LEVEL, nearestTile, visibleHeight, hexTriangles } from './rendering/surface';
 import { buildSettlements, buildArmies } from './rendering/settlements';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -11,21 +14,11 @@ import {
   reachable,
   rangedTargets,
   routeActive,
-  tileAt,
 } from './engine';
 
 const ROOT3 = Math.sqrt(3);
 export function position(tile: Pick<Tile, 'q' | 'r'>) {
   return new THREE.Vector3(ROOT3 * (tile.q + tile.r / 2), 0, 1.5 * tile.r);
-}
-export function elevation(tile: Tile) {
-  return tile.terrain === 'ocean'
-    ? -0.09
-    : tile.terrain === 'hills'
-      ? 0.31
-      : tile.terrain === 'mountain'
-        ? 0.28
-        : 0.16;
 }
 function clearGroup(group: THREE.Group) {
   group.traverse((object) => {
@@ -74,12 +67,23 @@ export class World {
   width = 1;
   height = 1;
   private sunlight!: THREE.DirectionalLight;
-  private water!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  private waterTime = { value: 0 };
+  private waterFrame = 0;
+  private ambientInterval = 1 / 12;
+  private motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private reducedMotion = this.motionPreference.matches;
+  private onMotionPreference = () => {
+    this.reducedMotion = this.motionPreference.matches;
+    if (this.reducedMotion) this.waterTime.value = 0;
+    this.moved = true;
+  };
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private key = '';
   private cityKey = '';
   private unitKey = '';
+  private selectionKey = '';
+  private routeKey = '';
   private clock = new THREE.Clock();
   private resizeObserver: ResizeObserver;
   private frame = 0;
@@ -89,6 +93,7 @@ export class World {
 
   constructor(container: HTMLElement, state: GameState, callbacks: WorldCallbacks) {
     this.container = container;
+    this.motionPreference.addEventListener('change', this.onMotionPreference);
     this.state = state;
     this.callbacks = callbacks;
     this.renderer = new THREE.WebGLRenderer({
@@ -99,6 +104,7 @@ export class World {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
     this.renderer.setClearColor('#8b9daa');
     this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -151,11 +157,10 @@ export class World {
     );
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(250, 250),
-      new THREE.MeshStandardMaterial({ color: '#24526c', roughness: 0.38, metalness: 0.05 }),
+      new THREE.MeshStandardMaterial({ color: '#1b4d70', roughness: 0.35, metalness: 0.05 }),
     );
-    this.water = sea;
     sea.rotation.x = -Math.PI / 2;
-    sea.position.set(20, -0.12, 15);
+    sea.position.set(20, SEA_LEVEL - 0.015, 15);
     sea.receiveShadow = true;
     this.scene.add(sea);
     const down = { x: 0, y: 0 };
@@ -193,15 +198,6 @@ export class World {
         if (this.destroyed) return;
         this.artReady = true;
         this.key = '';
-        const waterNormal = this.art.texture(
-          this.art.manifest!.terrain['water-normal'],
-          false,
-          true,
-        );
-        waterNormal.repeat.set(90, 90);
-        this.water.material.normalMap = waterNormal;
-        this.water.material.normalScale.set(0.4, 0.4);
-        this.water.material.needsUpdate = true;
         this.update(this.state);
       })
       .catch((error) => {
@@ -253,7 +249,7 @@ export class World {
   }
   project(tile: number, height = 0.7) {
     const p = position(this.state.tiles[tile]);
-    p.y = elevation(this.state.tiles[tile]) + height;
+    p.y = visibleHeight(this.state, p.x, p.z) + height;
     p.project(this.camera);
     return {
       x: ((p.x + 1) / 2) * this.width,
@@ -268,61 +264,52 @@ export class World {
       (-(y - rect.top) / this.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = new THREE.Vector3();
-    if (!this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16), hit))
-      return;
-    const fq = (ROOT3 / 3) * hit.x - hit.z / 3,
-      fr = (2 / 3) * hit.z;
-    let q = Math.round(fq),
-      r = Math.round(fr);
-    const s = Math.round(-fq - fr);
-    const dq = Math.abs(q - fq),
-      dr = Math.abs(r - fr),
-      ds = Math.abs(s + fq + fr);
-    if (dq > dr && dq > ds) q = -r - s;
-    else if (dr > ds) r = -q - s;
-    return tileAt(this.state, q, r);
+    const surfaces = [
+      this.terrainGroup.getObjectByName('continuous-ground'),
+      this.waterDetails.getObjectByName('coastal-water'),
+    ].filter((object): object is THREE.Object3D => !!object);
+    const hit = this.raycaster.intersectObjects(surfaces, false)[0];
+    return hit ? nearestTile(this.state, hit.point.x, hit.point.z) : undefined;
   }
   update(state: GameState) {
     this.state = state;
-    const key =
-      state.seed +
-      ':' +
-      state.tiles
-        .map(
-          (t) =>
-            `${+t.revealed}${t.owner ?? 'n'}${t.improvement ?? ''}${t.district ?? ''}${t.independentId ?? ''}`,
-        )
-        .join('');
+    const {
+      terrain: key,
+      cities: cityKey,
+      units: unitKey,
+    } = sceneGeometryKeys(state, this.artReady);
     if (key !== this.key) {
       this.key = key;
       this.buildTerrain();
       this.buildBorders();
+      this.moved = true;
     }
-    const cityKey = `${this.artReady}:${key}:${state.players.map((p) => p.civilization).join(',')}:${state.cities.map((c) => `${c.id},${c.tile},${c.owner},${c.population},${c.kind},${c.buildings.join('.')}`).join('|')}:${state.tiles
-      .filter((t) => t.district === 'urban')
-      .map((t) => `${t.id}:${t.buildings?.join('.')}`)
-      .join('|')}`;
     if (cityKey !== this.cityKey) {
       this.cityKey = cityKey;
       this.buildCities();
+      this.moved = true;
     }
-    const unitKey = `${this.artReady}:${state.seed}:${state.units.map((u) => `${u.id},${u.kind},${u.owner},${u.tile},${u.commanderId ?? ''},${state.tiles[u.tile].revealed},${state.tiles[u.tile].terrain}`).join('|')}`;
     if (unitKey !== this.unitKey) {
       this.unitKey = unitKey;
       this.buildUnits();
+      this.moved = true;
     }
     this.buildRoutes();
     this.setSelection(
       this.selected,
       this.selectedUnit ? state.units.find((u) => u.id === this.selectedUnit!.id) : undefined,
     );
-    this.moved = true;
   }
   buildTerrain() {
     clearGroup(this.terrainGroup);
     clearGroup(this.waterDetails);
-    buildGround(this.state, this.art, this.terrainGroup, this.hexGrid);
+    const ground = buildGround(this.state, this.art, this.terrainGroup, this.hexGrid);
+    const water = buildWater(ground.geometry, this.art, this.waterTime);
+    this.waterDetails.add(water);
+    this.renderer.domElement.dataset.terrainSurface = 'relief-v2';
+    this.renderer.domElement.dataset.waterTriangles = String(
+      water.geometry.getAttribute('position').count / 3,
+    );
     if (this.artReady) buildLandscape(this.state, this.art, this.terrainGroup);
   }
   buildCities() {
@@ -337,6 +324,18 @@ export class World {
       );
   }
   buildRoutes() {
+    const key =
+      this.key +
+      ':' +
+      (this.state.tradeRoutes ?? [])
+        .map(
+          (route) =>
+            `${route.id}:${route.owner}:${route.path.join(',')}:${routeActive(this.state, route)}`,
+        )
+        .join('|');
+    if (key === this.routeKey) return;
+    this.routeKey = key;
+    this.moved = true;
     clearGroup(this.routeGroup);
     for (const route of this.state.tradeRoutes ?? []) {
       const vertices: number[] = [];
@@ -346,7 +345,7 @@ export class World {
         if (!from.revealed || !to.revealed) continue;
         const a = position(from),
           b = position(to);
-        vertices.push(a.x, elevation(from) + 0.08, a.z, b.x, elevation(to) + 0.08, b.z);
+        vertices.push(...this.surfaceLine(a, b, 6, 0.055));
       }
       const line = new THREE.LineSegments(
         new THREE.BufferGeometry().setAttribute(
@@ -375,8 +374,7 @@ export class World {
       const points: number[] = [];
       for (const tile of this.state.tiles)
         if (tile.owner === player.id && tile.revealed) {
-          const p = position(tile),
-            y = elevation(tile) + 0.045;
+          const p = position(tile);
           for (let edge = 0; edge < 6; edge++) {
             const a = (edge * Math.PI) / 3,
               b = ((edge + 1) * Math.PI) / 3,
@@ -388,12 +386,12 @@ export class World {
             );
             if (adjacent?.owner === player.id) continue;
             points.push(
-              p.x + Math.sin(a) * 0.98,
-              y,
-              p.z + Math.cos(a) * 0.98,
-              p.x + Math.sin(b) * 0.98,
-              y,
-              p.z + Math.cos(b) * 0.98,
+              ...this.surfaceLine(
+                new THREE.Vector3(p.x + Math.sin(a) * 0.98, 0, p.z + Math.cos(a) * 0.98),
+                new THREE.Vector3(p.x + Math.sin(b) * 0.98, 0, p.z + Math.cos(b) * 0.98),
+                6,
+                0.045,
+              ),
             );
           }
         }
@@ -411,17 +409,22 @@ export class World {
   setSelection(tile: number | null, unit?: Unit) {
     this.selected = tile;
     this.selectedUnit = unit;
+    const moves = unit?.owner === 0 ? [...reachable(this.state, unit).keys()] : [];
+    const targets = unit?.owner === 0 ? rangedTargets(this.state, unit).map((t) => t.id) : [];
+    const key = `${this.key}:${tile}:${moves.join(',')}:${targets.join(',')}`;
+    if (key === this.selectionKey) return;
+    this.selectionKey = key;
     clearGroup(this.selectionGroup);
-    if (unit?.owner === 0)
-      for (const [id] of reachable(this.state, unit)) this.highlight(id, '#e0eacc', 0.16, false);
-    if (unit?.owner === 0)
-      for (const tile of rangedTargets(this.state, unit))
-        this.highlight(tile.id, '#e58b67', 0.3, true);
+    for (const id of moves) this.highlight(id, '#e0eacc', 0.16, false);
+    for (const id of targets) this.highlight(id, '#e58b67', 0.3, true);
     if (tile !== null && this.state.tiles[tile].revealed)
       this.highlight(tile, '#ffe7a1', 0.2, true);
     this.moved = true;
   }
   setPlacement(ids: number[]) {
+    const key = `${this.key}:placement:${ids.join(',')}`;
+    if (key === this.selectionKey) return;
+    this.selectionKey = key;
     clearGroup(this.selectionGroup);
     for (const id of ids) this.highlight(id, '#f5e5a0', 0.32, true);
     this.moved = true;
@@ -429,31 +432,67 @@ export class World {
   highlight(id: number, color: string, opacity: number, outline: boolean) {
     const tile = this.state.tiles[id],
       p = position(tile),
-      y = elevation(tile) + 0.025;
+      points = hexTriangles(tile, 6, 0.95),
+      vertices: number[] = [];
+    for (let i = 0; i < points.length; i += 2)
+      vertices.push(
+        points[i],
+        visibleHeight(this.state, points[i], points[i + 1]) + 0.035,
+        points[i + 1],
+      );
     const mesh = new THREE.Mesh(
-      new THREE.CircleGeometry(0.95, 6),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }),
+      new THREE.BufferGeometry().setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(vertices, 3),
+      ),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
     );
-    mesh.rotation.set(-Math.PI / 2, 0, Math.PI / 6);
-    mesh.position.set(p.x, y, p.z);
     this.selectionGroup.add(mesh);
     if (outline) {
-      const points = Array.from(
-        { length: 7 },
-        (_, i) =>
-          new THREE.Vector3(
-            p.x + Math.sin((i * Math.PI) / 3) * 0.96,
-            y + 0.01,
-            p.z + Math.cos((i * Math.PI) / 3) * 0.96,
+      const points: number[] = [];
+      for (let i = 0; i < 6; i++)
+        points.push(
+          ...this.surfaceLine(
+            new THREE.Vector3(
+              p.x + Math.sin((i * Math.PI) / 3) * 0.96,
+              0,
+              p.z + Math.cos((i * Math.PI) / 3) * 0.96,
+            ),
+            new THREE.Vector3(
+              p.x + Math.sin(((i + 1) * Math.PI) / 3) * 0.96,
+              0,
+              p.z + Math.cos(((i + 1) * Math.PI) / 3) * 0.96,
+            ),
+            6,
+            0.05,
           ),
-      );
+        );
       this.selectionGroup.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineSegments(
+          new THREE.BufferGeometry().setAttribute(
+            'position',
+            new THREE.Float32BufferAttribute(points, 3),
+          ),
           new THREE.LineBasicMaterial({ color }),
         ),
       );
     }
+  }
+  private surfaceLine(a: THREE.Vector3, b: THREE.Vector3, steps = 6, offset = 0.035) {
+    const points: number[] = [];
+    for (let i = 0; i < steps; i++)
+      for (const t of [i / steps, (i + 1) / steps]) {
+        const x = THREE.MathUtils.lerp(a.x, b.x, t),
+          z = THREE.MathUtils.lerp(a.z, b.z, t);
+        points.push(x, visibleHeight(this.state, x, z) + offset, z);
+      }
+    return points;
   }
   toggleGrid() {
     this.hexGrid = !this.hexGrid;
@@ -472,24 +511,44 @@ export class World {
     this.frame = requestAnimationFrame(this.animate);
     const now = this.clock.getElapsedTime();
     if (now - this.lastFrame < 1 / 40) return;
+    const frameGap = now - this.lastFrame;
+    // Leave input time on slow renderers instead of queuing ambient frames at a fixed rate.
+    this.ambientInterval =
+      frameGap > 0.12
+        ? Math.min(1.5, Math.max(this.ambientInterval, frameGap * 2))
+        : Math.max(1 / 12, this.ambientInterval * 0.985);
     this.lastFrame = now;
     this.controls.update();
-    if (this.moved) {
+    const waterChanged =
+      this.artReady &&
+      this.camera.zoom >= 1.7 &&
+      !this.reducedMotion &&
+      !document.hidden &&
+      now - this.waterFrame > this.ambientInterval &&
+      !document.querySelector('[aria-modal="true"]');
+    if (this.moved || waterChanged) {
+      const cameraChanged = this.moved;
+      if (waterChanged) {
+        this.waterTime.value = now;
+        this.waterFrame = now;
+      }
       const sun = this.sunlight,
         span = 22 / this.camera.zoom + 5;
       sun.target.position.copy(this.controls.target);
       sun.position.copy(this.controls.target).add(new THREE.Vector3(-20, 30, -18));
       Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span });
       sun.shadow.camera.updateProjectionMatrix();
+      this.renderer.shadowMap.needsUpdate = cameraChanged;
       this.renderer.render(this.scene, this.camera);
       this.renderer.domElement.dataset.renderSize = `${this.width}x${this.height}`;
+      this.renderer.domElement.dataset.waterPhase = this.waterTime.value.toFixed(3);
       if (this.artReady) {
         this.renderer.domElement.dataset.artStatus = 'ready';
         this.container.querySelector('.world-loading')?.remove();
       }
       this.renderer.domElement.dataset.drawCalls = String(this.renderer.info.render.calls);
       this.renderer.domElement.dataset.triangles = String(this.renderer.info.render.triangles);
-      this.callbacks.project(this);
+      if (cameraChanged) this.callbacks.project(this);
       this.moved = false;
     }
   };
@@ -497,6 +556,7 @@ export class World {
     this.destroyed = true;
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
+    this.motionPreference.removeEventListener('change', this.onMotionPreference);
     this.controls.dispose();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Line) {

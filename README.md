@@ -24,7 +24,7 @@ The generated `dist/` is a static site. Fonts, icons, and runtime assets are bun
 
 ## Current campaign
 
-- A seeded 520-hex world with blended textured terrain, authored historical architecture, foliage, crops, visible armies, and rural/urban development.
+- A seeded 520-hex world with continuous ridged terrain, depth-colored coastal water, authored historical architecture, foliage, crops, visible armies, and rural/urban development.
 - Three campaign ages: Antiquity, Exploration, Modern. Ages pause for a civilization choice, record four legacy paths, and allow spending legacy points. Leaders persist; most cities become towns, while territory, population, and buildings survive.
 - Three selectable leaders and nine original civilizations, with different economic and military bonuses.
 - Town founding, promotion to cities, town specializations and food supply, settlement limits, happiness, and celebrations.
@@ -94,6 +94,8 @@ See [the implementation roadmap](docs/ROADMAP.md), [parity acceptance criteria](
 
 The current art pack contains 48 models and eight terrain/water texture maps adapted from [0 A.D. by Wildfire Games](https://wildfiregames.com/) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is served locally and is approximately 35 MB. [Provenance and licenses](THIRD_PARTY.md) include pinned source files and a reproducible conversion pipeline. The camera button or F10 hides the interface, movement highlights and territorial overlays for a close-up of the live map; scroll to zoom and press Escape to return.
 
-Scouts, bowmen, mounted cavalry, catapults, trade carts, transports and sailing warships have distinct models. Source idle poses and equipment attachments are baked into static geometry, and formations face consistently. Modern infantry, artillery and frigates still use historical substitutes. Animation, modern architectural sets, effects, and substantial lighting/terrain improvements remain missing. This is not a visual match to Civilization VII. Review screenshots use valid city and unit fixtures, not an assertion of complete campaign play or parity.
+Scouts, bowmen, mounted cavalry, catapults, trade carts, transports and sailing warships have distinct models. Source idle poses and equipment attachments are baked into static geometry, and formations face consistently. Modern infantry, artillery and frigates still use historical substitutes. Unit animation, modern architectural sets, combat effects, and substantial lighting/terrain improvements remain missing. This is not a visual match to Civilization VII. Review screenshots use valid city and unit fixtures, not an assertion of complete campaign play or parity.
+
+Mountains are now part of the continuous ground mesh, with slope-based cliff materials and level urban pads. Water blends shallow and deep colors, has a narrow moving shoreline foam band and two ripple layers, and stays still when the browser requests reduced motion. Map picking uses the rendered ground/water surfaces; borders, routes and selection outlines follow the relief. These rendering changes do not add rivers, seasons or new simulation terrain types.
 
 [Visual targets and remaining differences](docs/VISUAL_TARGET.md) compare the current renderer with the three supplied reference scenes.

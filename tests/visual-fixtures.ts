@@ -81,3 +81,50 @@ export function unitShowcase() {
   s.players[0].techs.push('navigation');
   return deserialize(serialize(s));
 }
+
+/** Fixed coastal city and ridge used for equivalent-camera terrain comparisons. */
+export function terrainShowcase() {
+  const s = developedCity();
+  const origin = s.tiles[s.cities[0].tile];
+  s.units = [];
+  s.independentPowers = [];
+  for (const tile of s.tiles) {
+    delete tile.independentId;
+    if (distance(tile, origin) > 8) continue;
+    tile.revealed = true;
+    if (tile.settlementId !== undefined) continue;
+    const q = tile.q - origin.q,
+      r = tile.r - origin.r;
+    tile.terrain =
+      r >= 2 + Math.round(Math.sin(q * 0.8))
+        ? 'ocean'
+        : q < -3
+          ? 'desert'
+          : tile.id % 5 === 0
+            ? 'forest'
+            : 'grassland';
+    delete tile.resource;
+    delete tile.improvement;
+  }
+  for (const [q, r] of [
+    [-2, -1],
+    [-2, -2],
+    [-2, -3],
+    [-1, -3],
+    [0, -4],
+    [1, -4],
+    [2, -4],
+    [3, -3],
+    [4, -3],
+  ]) {
+    const tile = tileAt(s, origin.q + q, origin.r + r)!;
+    if (tile.settlementId === undefined) tile.terrain = 'mountain';
+  }
+  const hill = tileAt(s, origin.q + 3, origin.r)!;
+  hill.terrain = 'hills';
+  addUnit(s, 0, 'scout', hill.id);
+  const sea = tileAt(s, origin.q, origin.r + 3)!;
+  sea.terrain = 'ocean';
+  addUnit(s, 0, 'galley', sea.id);
+  return deserialize(serialize(s));
+}
