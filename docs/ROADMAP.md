@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-The active objective is functional parity with Civilization VII using original implementation and assets. A playable prototype or an intermediate milestone does not complete that objective. See [PARITY.md](PARITY.md) for system-level acceptance criteria and known gaps.
+The active objective is functional parity with Civilization VII using original implementation and original or properly licensed assets. A playable prototype or an intermediate milestone does not complete that objective. See [PARITY.md](PARITY.md) for system-level acceptance criteria and known gaps.
 
 - [x] Initial engine, procedural map, movement, melee combat, basic diplomacy and persistence.
 - [x] Campaign and settlement foundation: three ages, civilization choices, persistent leaders, legacy records, towns and promotion, specializations, districts, population choices, specialists, resource allocation, happiness, civics and policies.
@@ -9,6 +9,8 @@ The active objective is functional parity with Civilization VII using original i
 - [ ] Warfare depth: naval commanders, formation orders, reinforcement systems, explicit age upgrades and broader promotion trees.
 - [x] Diplomacy and commerce foundation: influence-funded agreements, alliances, sanctions, war support and weariness, incoming AI offers, merchants, map routes, imported resources, blockades, plunder and traversable town supply.
 - [x] Independent-power foundation: discovery, protected territory, influence missions, contested suzerainty, patron bonuses, temporary levies, incorporation, hostile garrisons, AI participation and version-2 migration.
+- [x] First authored-art integration: licensed historical buildings, foliage, rocks, figures and terrain maps; continuous textured ground; close-up camera and cinematic controls.
+- [ ] Visual fidelity: modern architecture, distinct and animated unit classes, natural rivers/coasts, weather, richer effects and reference-by-reference comparison. This remains the immediate user priority.
 - [ ] Religion foundation: founding, beliefs, religious units, conversion, AI spread and age-specific objectives.
 - [ ] World interaction: deeper independent-power actions and mobile armies, distant-land objectives, third-party diplomatic coalitions and deeper route infrastructure.
 - [ ] Campaign depth: crises, masteries, age-specific legacy objectives and final projects, overbuilding, government choices and civilization-specific progression.

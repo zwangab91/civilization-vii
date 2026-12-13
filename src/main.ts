@@ -100,9 +100,24 @@ type Placement =
     }
   | { kind: 'deployment'; commanderId: number; unitId: number };
 let placement: Placement | null = null;
-const initialChrome = `<div id="world"></div><div class="map-vignette"></div><div id="map-markers"></div><header id="header"></header><aside id="left-panel" aria-label="Empire overview"></aside><div class="world-heading"><span class="ornament">— ◇ —</span><span>A WORLD TO MAKE YOUR OWN</span><small>Explore. Build. Leave a legacy.</small></div><div class="map-tools" aria-label="Map controls">${view.tool('zoom-in', 'plus', 'Zoom in')}${view.tool('zoom-out', 'minus', 'Zoom out')}<span></span>${view.tool('home', 'locate', 'Center on capital')}${view.tool('rotate', 'rotate', 'Rotate map')}${view.tool('grid', 'layers', 'Toggle hex grid', 'aria-pressed="true"')}${view.tool('yields', 'wheat', 'Toggle resource yields', 'aria-pressed="false"')}</div><nav class="world-navigation" aria-label="World panels">${view.tool('diplomacy', 'handshake', 'Diplomacy')}${view.tool('victory', 'trophy', 'Victory progress')}${view.tool('chronicle', 'scroll', 'Chronicle')}</nav><section id="inspector" class="paper inspector" aria-label="Selected location"></section><div id="minimap" class="minimap"></div><div class="map-hint">${icon('move', 13)} Drag to explore <i>·</i> Scroll to zoom</div><footer id="footer"></footer><div id="tile-tooltip" role="tooltip"></div><div id="toast" role="status" aria-live="polite"></div><div id="dialog-root"></div><input type="file" id="import-file" accept=".json,application/json" hidden />`;
+const initialChrome = `<div id="world"></div><div class="map-vignette"></div><div id="map-markers"></div><header id="header"></header><aside id="left-panel" aria-label="Empire overview"></aside><div class="world-heading"><span class="ornament">— ◇ —</span><span>A WORLD TO MAKE YOUR OWN</span><small>Explore. Build. Leave a legacy.</small></div><div class="map-tools" aria-label="Map controls">${view.tool('zoom-in', 'plus', 'Zoom in')}${view.tool('zoom-out', 'minus', 'Zoom out')}<span></span>${view.tool('home', 'locate', 'Center on capital')}${view.tool('rotate', 'rotate', 'Rotate map')}${view.tool('grid', 'layers', 'Toggle hex grid', 'aria-pressed="false"')}${view.tool('yields', 'wheat', 'Toggle resource yields', 'aria-pressed="false"')}</div><nav class="world-navigation" aria-label="World panels">${view.tool('diplomacy', 'handshake', 'Diplomacy')}${view.tool('victory', 'trophy', 'Victory progress')}${view.tool('chronicle', 'scroll', 'Chronicle')}</nav><section id="inspector" class="paper inspector" aria-label="Selected location"></section><div id="minimap" class="minimap"></div><div class="map-hint">${icon('move', 13)} Drag to explore <i>·</i> Scroll to zoom</div><footer id="footer"></footer><div id="tile-tooltip" role="tooltip"></div><div id="toast" role="status" aria-live="polite"></div><div id="dialog-root"></div><input type="file" id="import-file" accept=".json,application/json" hidden />`;
 app.innerHTML = initialChrome;
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+$('.map-tools').insertAdjacentHTML(
+  'beforeend',
+  view.tool('cinematic', 'camera', 'Toggle cinematic view', 'aria-pressed="false"'),
+);
+app.insertAdjacentHTML(
+  'beforeend',
+  '<button class="cinematic-exit" data-action="cinematic">Return to game <kbd>Esc</kbd></button>',
+);
+function cinematic(enabled = !document.body.classList.contains('cinematic')) {
+  document.body.classList.toggle('cinematic', enabled);
+  world?.resize();
+  $('.map-tools [data-action="cinematic"]').setAttribute('aria-pressed', String(enabled));
+  if (enabled) $('.cinematic-exit').focus();
+  else $('.map-tools [data-action="cinematic"]').focus();
+}
 $('.world-navigation').insertAdjacentHTML(
   'afterbegin',
   view.tool('empire', 'landmark', 'Settlements') +
@@ -435,7 +450,7 @@ function hover(id: number | null, x: number, y: number) {
 }
 
 function menuContent() {
-  return `<div class="dialog-heading menu-heading"><span class="menu-crest">${crest}</span><span class="eyebrow">YOUR WORLD. YOUR STORY.</span><h2>Empires of Earth</h2><p>${esc(year(state.turn))} · Turn ${state.turn} · Seed ${state.seed}</p></div><div class="menu-actions">${view.button('save', 'Save game', 'save', 'primary')}${view.button('export', 'Download save', 'download', 'secondary')}${view.button('import', 'Import a save', 'upload', 'secondary')}${view.button('sound', soundEnabled ? 'Sound on' : 'Sound off', soundEnabled ? 'volume' : 'mute', 'secondary')}${view.button('new-world', 'Begin a new world', 'globe', 'secondary')}${view.button('help', 'How to play', 'help', 'secondary')}</div><p class="fine-print">An original civilization strategy game.<br/>All landscapes and settlements are procedurally created.</p>`;
+  return `<div class="dialog-heading menu-heading"><span class="menu-crest">${crest}</span><span class="eyebrow">YOUR WORLD. YOUR STORY.</span><h2>Empires of Earth</h2><p>${esc(year(state.turn))} · Turn ${state.turn} · Seed ${state.seed}</p></div><div class="menu-actions">${view.button('save', 'Save game', 'save', 'primary')}${view.button('export', 'Download save', 'download', 'secondary')}${view.button('import', 'Import a save', 'upload', 'secondary')}${view.button('sound', soundEnabled ? 'Sound on' : 'Sound off', soundEnabled ? 'volume' : 'mute', 'secondary')}${view.button('new-world', 'Begin a new world', 'globe', 'secondary')}${view.button('help', 'How to play', 'help', 'secondary')}</div><p class="fine-print">An original civilization strategy game.<br/>Historical art adapted from <a href="https://wildfiregames.com/" target="_blank" rel="noreferrer">Wildfire Games</a> · <a href="./assets/0ad/README.md" target="_blank" rel="noreferrer">CC BY-SA 3.0 art credits</a>.</p>`;
 }
 function openDialog(kind: string, id?: number) {
   if (!dialogKind) dialogReturnFocus = document.activeElement as HTMLElement;
@@ -813,6 +828,7 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
   } else if (action === 'zoom-in') world?.zoom(1.22);
   else if (action === 'zoom-out') world?.zoom(1 / 1.22);
   else if (action === 'rotate') world?.rotate();
+  else if (action === 'cinematic') cinematic();
   else if (action === 'grid') {
     world?.toggleGrid();
     element.setAttribute('aria-pressed', String(world?.hexGrid));
@@ -890,6 +906,15 @@ document.addEventListener('change', (event) => {
   }
 });
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.body.classList.contains('cinematic')) {
+    cinematic(false);
+    return;
+  }
+  if (event.key === 'F10' && !dialogKind) {
+    event.preventDefault();
+    cinematic();
+    return;
+  }
   if (dialogKind) {
     if (event.key === 'Escape') {
       event.preventDefault();

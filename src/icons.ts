@@ -61,9 +61,11 @@ import {
   RefreshCw,
   Settings2,
   Crosshair,
+  Camera,
   type IconNode,
 } from 'lucide';
 const nodes: Record<string, IconNode> = {
+  camera: Camera,
   compass: Compass,
   coins: Coins,
   science: FlaskConical,

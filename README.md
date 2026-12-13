@@ -1,8 +1,8 @@
 # Empires of Earth
 
-A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and procedural assets. **Functional parity has not been reached.** The current build adds campaign, settlement, warfare, commerce, and independent-power systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
+A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and licensed historical artwork. **Functional parity has not been reached.** The current build adds campaign, settlement, warfare, commerce, and independent-power systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
 
-![Empires of Earth game screenshot](docs/screenshot.png)
+![Developed Roman-style city in the live renderer; a reproducible review fixture](docs/graphics-roman.png)
 
 ## Run the game
 
@@ -20,11 +20,11 @@ npm run build
 npm run preview
 ```
 
-The generated `dist/` is a static site with relative asset paths. Fonts, icons, and runtime assets are bundled. No API keys or external services are required to play.
+The generated `dist/` is a static site. Fonts, icons, and runtime assets are bundled. No API keys or external services are required to play.
 
 ## Current campaign
 
-- A seeded 520-hex world with procedural 3D terrain, settlements, and visible rural/urban development.
+- A seeded 520-hex world with blended textured terrain, authored historical architecture, foliage, crops, visible armies, and rural/urban development.
 - Three campaign ages: Antiquity, Exploration, Modern. Ages pause for a civilization choice, record four legacy paths, and allow spending legacy points. Leaders persist; most cities become towns, while territory, population, and buildings survive.
 - Three selectable leaders and nine original civilizations, with different economic and military bonuses.
 - Town founding, promotion to cities, town specializations and food supply, settlement limits, happiness, and celebrations.
@@ -61,6 +61,7 @@ Select an Army Commander and open **Manage army** to pack adjacent troops. Move 
 | N      | Next unit awaiting orders                          |
 | R      | Technologies                                       |
 | C      | Civics                                             |
+| F10    | Toggle cinematic view (Escape returns to the game) |
 | H      | Help                                               |
 | Enter  | Next turn when the map/page has focus              |
 | Escape | Close dialog, cancel placement, or clear selection |
@@ -83,6 +84,14 @@ Browser tests use `/usr/bin/chromium` when available, otherwise Playwright Chrom
 
 ## Remaining gaps
 
-Religion, crisis systems, richer legacy objectives, masteries, multiplayer, deeper AI planning, and content breadth still need implementation. Independent powers currently use fixed garrisons and local raids, with generic bonuses; mobile independent armies, quests, specialized city-state actions, neutral trade, and target-specific relationship progression remain incomplete. Diplomacy still needs third-party war declarations and coalition planning; trade needs deeper route infrastructure and economic victory projects. Warfare still needs naval commanders, richer promotion trees, reinforcement orders, unit upgrade choices, and army formations. Town supply requires a traversable path of at most eight hexes. AI has full map knowledge. Revealed terrain stays visible; the river is decorative. Source-specific rules and balance require comparison with accessible reference material.
+Religion, crisis systems, richer legacy objectives, masteries, multiplayer, deeper AI planning, and content breadth still need implementation. Independent powers currently use fixed garrisons and local raids, with generic bonuses; mobile independent armies, quests, specialized city-state actions, neutral trade, and target-specific relationship progression remain incomplete. Diplomacy still needs third-party war declarations and coalition planning; trade needs deeper route infrastructure and economic victory projects. Warfare still needs naval commanders, richer promotion trees, reinforcement orders, unit upgrade choices, and army formations. Town supply requires a traversable path of at most eight hexes. AI has full map knowledge. Revealed terrain stays visible; natural river networks are still missing. Source-specific rules and balance require comparison with accessible reference material.
 
 See [the implementation roadmap](docs/ROADMAP.md), [parity acceptance criteria](docs/PARITY.md), and [third-party notices](THIRD_PARTY.md). This is an independent project and is not affiliated with Civilization's creators.
+
+## Artwork
+
+The current art pack contains 41 models and eight terrain/water texture maps adapted from [0 A.D. by Wildfire Games](https://wildfiregames.com/) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is served locally and is approximately 30 MB. [Provenance and licenses](THIRD_PARTY.md) include pinned source files and a reproducible conversion pipeline. The camera button or F10 hides the interface for a close-up of the live map; scroll to zoom and press Escape to return.
+
+This is an initial historical-art integration, not a visual match to Civilization VII. Units use static figures, several unit classes share a model, modern architectural sets and battle animation are missing, and the scene still needs substantial lighting, terrain and content work. The city review screenshots use valid developed-city fixtures, not an assertion of complete campaign play or parity.
+
+[Visual targets and remaining differences](docs/VISUAL_TARGET.md) compare the current renderer with the three supplied reference scenes.

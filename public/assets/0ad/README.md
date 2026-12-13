@@ -18,3 +18,5 @@ python scripts/convert-art.py /tmp/empires-art-build.json
 ```
 
 The scripts fetch only the selected art blobs using Git. Nothing is fetched from third-party sites while playing; all assets are served by this project. No game-dev CLI or Blender installation is required.
+
+Normal/ambient-occlusion maps and opaque surface textures are encoded as RGB. Only foliage cutouts retain transparency. This preserves color data in sources whose alpha channel stores material information; encoding that channel as transparency can cause WebP to discard the underlying normal vectors.

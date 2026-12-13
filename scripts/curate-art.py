@@ -30,13 +30,19 @@ def fetch(path):
     records[path] = {'path': PREFIX + path, 'sha256': hashlib.sha256(data).hexdigest()}
     return target
 
-def texture(path):
+def texture(path, alpha=False):
     source = fetch('textures/' + ('' if path.startswith(('terrain/', 'animated/')) else 'skins/') + path)
-    name = path.replace('/', '__').rsplit('.', 1)[0] + '.webp'
+    name = path.replace('/', '__').rsplit('.', 1)[0] + ('__cutout' if alpha else '') + '.webp'
     target = OUT / 'textures' / name
     used_textures.add(name)
-    if not target.exists():
-        im = Image.open(source)
+    mode = 'RGBA' if alpha else 'RGB'
+    cached_mode = None
+    if target.exists():
+        with Image.open(target) as cached: cached_mode = cached.mode
+    if cached_mode != mode:
+        # Normal-map alpha is material data, not transparency. WebP may discard
+        # RGB under transparent pixels, so only actual foliage cutouts keep alpha.
+        im = Image.open(source).convert(mode)
         maximum = 512 if '/ao/' in path or '_AO' in path else 1024
         im.thumbnail((maximum, maximum), Image.Resampling.LANCZOS)
         im.save(target, quality=93 if 'norm' in path else 90, method=4)
@@ -52,8 +58,9 @@ def actor_parts(actor, index=0, depth=0):
     active.append(chosen)
     textures = {t.get('name'): t.get('file') for v in active for t in v.findall('./textures/texture')}
     if 'baseTex' not in textures: raise RuntimeError(f'Missing texture: {actor}')
-    part = {'mesh': str(fetch('meshes/' + chosen.findtext('mesh'))), 'texture': texture(textures['baseTex']),
-            'alpha': actor.startswith('flora/') or '/flora/' in actor, 'actor': actor}
+    alpha = actor.startswith('flora/') or '/flora/' in actor
+    part = {'mesh': str(fetch('meshes/' + chosen.findtext('mesh'))), 'texture': texture(textures['baseTex'], alpha),
+            'alpha': alpha, 'actor': actor}
     # Original alpha is a player-color mask for structures, not transparency.
     if textures.get('normTex') not in (None, 'default_norm.png'):
         part['normal'] = texture(textures['normTex'])
@@ -82,7 +89,7 @@ model('han-pagoda', 'structures/han/pagoda.xml')
 for i in range(2): model(f'pine-{i}', 'flora/trees/pine.xml', 15+i)
 for i in range(2): model(f'oak-{i}', 'flora/trees/oak.xml', i)
 model('palm', 'flora/trees/palm_cretan_date.xml')
-for i, actor in enumerate(['stone_granite_greek_peak', 'stone_mediterranean_greek_furrowed_cliff', 'stone_desert_set_new_a']): model(f'rock-{i+1}', f'geology/{actor}.xml')
+for i, actor in enumerate(['stone_granite_greek_large', 'stone_granite_greek_boulder', 'stone_granite_greek_med']): model(f'rock-{i+1}', f'geology/{actor}.xml')
 model('wheat', 'props/flora/farming_wheat_harvest_a.xml')
 model('grass', 'props/flora/grass_field_lush_short.xml')
 model('soldier', 'campaigns/units/mace_soldier.xml')
@@ -99,7 +106,7 @@ for id, path in {
   'cliff': 'aegean_anatolia/cliff_01.png',
   'cliff-normal': 'aegean_anatolia/cliff_01_norm.png',
 }.items(): terrain[id] = texture('terrain/types/' + path)
-terrain['water-normal'] = texture('animated/water/clap/normal0001.png')
+terrain['water-normal'] = texture('animated/water/lake/normal0001.png')
 for path in (OUT / 'textures').iterdir():
     if path.name not in used_textures: path.unlink()
 
