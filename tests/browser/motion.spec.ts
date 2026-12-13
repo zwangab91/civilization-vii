@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect as baseExpect, type Page } from '@playwright/test';
 import {
   newGame,
   addUnit,
@@ -9,6 +9,10 @@ import {
   type GameState,
 } from '../../src/engine';
 import { coordinates } from '../../src/rendering/surface';
+
+// A software-rendered frame can arrive after the default five-second assertion deadline.
+// Presentation time stays fixed until it arrives; campaign assertions remain synchronous.
+const expect = baseExpect.configure({ timeout: 15000 });
 
 function field() {
   const state = newGame(73421),
@@ -231,7 +235,7 @@ test('coastal movement swaps the formation and transport while keeping both save
   await page.locator(`.move-target[data-id="${coast.id}"]`).click();
   const embarked = await saved(page);
   expect(embarked.units.find((u) => u.id === scout.id)!.tile).toBe(coast.id);
-  await expect(canvas).toHaveAttribute('data-animation-status', 'active', { timeout: 15000 });
+  await expect(canvas).toHaveAttribute('data-animation-status', 'active');
   expect((await poses(page))[scout.id].water).toBe(false);
   await frameAt(page, fixed + 350);
   await expect.poll(async () => (await poses(page))[scout.id]?.water).toBe(true);
