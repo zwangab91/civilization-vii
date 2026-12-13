@@ -10,6 +10,7 @@ import {
   HEIGHT,
   neighbors,
   reachable,
+  rangedTargets,
   tileAt,
 } from './engine';
 
@@ -638,6 +639,9 @@ export class World {
     clearGroup(this.selectionGroup);
     if (unit?.owner === 0)
       for (const [id] of reachable(this.state, unit)) this.highlight(id, '#e0eacc', 0.16, false);
+    if (unit?.owner === 0)
+      for (const tile of rangedTargets(this.state, unit))
+        this.highlight(tile.id, '#e58b67', 0.3, true);
     if (tile !== null && this.state.tiles[tile].revealed)
       this.highlight(tile, '#ffe7a1', 0.2, true);
     this.moved = true;

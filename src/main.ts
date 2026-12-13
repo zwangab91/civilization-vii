@@ -37,11 +37,21 @@ import {
   choosePolicy,
   assignResource,
   transitionAge,
+  deployed,
+  rangedTargets,
+  rangedAttack,
+  combatPreview,
+  packUnit,
+  packedUnits,
+  deployUnit,
+  deploymentSites,
+  promoteCommander,
 } from './engine';
 import { World } from './world';
 import { icon, crest, esc } from './icons';
 import * as view from './views';
 import * as empire from './empireViews';
+import { armyDialog } from './warfareViews';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let state: GameState;
@@ -65,12 +75,15 @@ let dialogKind = '';
 let soundEnabled = false;
 let soundContext: AudioContext | null = null;
 let turning = false;
-let placement: {
-  kind: 'building' | 'growth' | 'specialist';
-  cityId: number;
-  product?: Building;
-  purchase?: boolean;
-} | null = null;
+type Placement =
+  | {
+      kind: 'building' | 'growth' | 'specialist';
+      cityId: number;
+      product?: Building;
+      purchase?: boolean;
+    }
+  | { kind: 'deployment'; commanderId: number; unitId: number };
+let placement: Placement | null = null;
 const initialChrome = `<div id="world"></div><div class="map-vignette"></div><div id="map-markers"></div><header id="header"></header><aside id="left-panel" aria-label="Empire overview"></aside><div class="world-heading"><span class="ornament">— ◇ —</span><span>A WORLD TO MAKE YOUR OWN</span><small>Explore. Build. Leave a legacy.</small></div><div class="map-tools" aria-label="Map controls">${view.tool('zoom-in', 'plus', 'Zoom in')}${view.tool('zoom-out', 'minus', 'Zoom out')}<span></span>${view.tool('home', 'locate', 'Center on capital')}${view.tool('rotate', 'rotate', 'Rotate map')}${view.tool('grid', 'layers', 'Toggle hex grid', 'aria-pressed="true"')}${view.tool('yields', 'wheat', 'Toggle resource yields', 'aria-pressed="false"')}</div><nav class="world-navigation" aria-label="World panels">${view.tool('diplomacy', 'handshake', 'Diplomacy')}${view.tool('victory', 'trophy', 'Victory progress')}${view.tool('chronicle', 'scroll', 'Chronicle')}</nav><section id="inspector" class="paper inspector" aria-label="Selected location"></section><div id="minimap" class="minimap"></div><div class="map-hint">${icon('move', 13)} Drag to explore <i>·</i> Scroll to zoom</div><footer id="footer"></footer><div id="tile-tooltip" role="tooltip"></div><div id="toast" role="status" aria-live="polite"></div><div id="dialog-root"></div><input type="file" id="import-file" accept=".json,application/json" hidden />`;
 app.innerHTML = initialChrome;
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
@@ -158,8 +171,21 @@ function render() {
   const banner = $('#placement-banner');
   banner.hidden = !placement;
   if (placement) {
-    const city = state.cities.find((c) => c.id === placement!.cityId)!;
-    banner.innerHTML = `<span>${icon(placement.kind === 'building' ? 'landmark' : 'sprout', 20)}<strong>${placement.kind === 'building' ? `Place ${BUILDINGS[placement.product!].name}` : placement.kind === 'specialist' ? 'Assign a specialist' : 'Choose a rural expansion'}</strong><small>${city.name} · ${placement.kind === 'building' ? 'Two buildings per urban district. Rural improvements are replaced.' : 'Select a highlighted hex on the map.'}</small></span>${view.button('cancel-placement', 'Cancel', undefined, 'text-button')}`;
+    const title =
+      placement.kind === 'deployment'
+        ? 'Deploy your army'
+        : placement.kind === 'building'
+          ? `Place ${BUILDINGS[placement.product!].name}`
+          : placement.kind === 'specialist'
+            ? 'Assign a specialist'
+            : 'Choose a rural expansion';
+    const detail =
+      placement.kind === 'deployment'
+        ? 'Choose a free adjacent hex. Troops can act next turn.'
+        : placement.kind === 'building'
+          ? 'Two buildings per urban district. Rural improvements are replaced.'
+          : 'Select a highlighted hex on the map.';
+    banner.innerHTML = `<span>${icon(placement.kind === 'deployment' ? 'flag' : placement.kind === 'building' ? 'landmark' : 'sprout', 20)}<strong>${title}</strong><small>${detail}</small></span>${view.button('cancel-placement', 'Cancel', undefined, 'text-button')}`;
   }
   $('.world-heading').hidden = !!placement;
   if (world) projectMarkers(world);
@@ -178,7 +204,12 @@ function layoutPanels() {
 }
 function placementTiles() {
   if (!placement) return [];
-  const city = state.cities.find((c) => c.id === placement!.cityId);
+  const choice = placement;
+  if (choice.kind === 'deployment') {
+    const commander = state.units.find((u) => u.id === choice.commanderId);
+    return commander ? deploymentSites(state, commander) : [];
+  }
+  const city = state.cities.find((c) => c.id === choice.cityId);
   if (!city) return [];
   return placement.kind === 'building'
     ? buildingSites(state, city, placement.product!)
@@ -214,6 +245,18 @@ function startPlacement(
 function finishPlacement(tileId: number) {
   if (!placement) return;
   const choice = placement;
+  if (choice.kind === 'deployment') {
+    const error = deployUnit(state, choice.commanderId, choice.unitId, tileId);
+    if (error) {
+      toast(error, true);
+      return;
+    }
+    placement = null;
+    selectedUnitId = choice.unitId;
+    selectedTile = tileId;
+    applyAction(null, 'Army unit deployed. It can act next turn.');
+    return;
+  }
   const error =
     choice.kind === 'building'
       ? choice.purchase
@@ -237,19 +280,22 @@ function renderMarkers() {
   let html = '';
   if (placement)
     for (const tile of placementTiles())
-      html += `<button class="development-target" data-action="place-development" data-id="${tile.id}" data-tile="${tile.id}" data-height=".2" aria-label="${placement.kind === 'building' ? 'Place building' : placement.kind === 'specialist' ? 'Assign specialist' : 'Expand settlement'} at hex ${tile.q}, ${tile.r}">${icon(placement.kind === 'building' ? 'plus' : 'sprout', 20)}</button>`;
+      html += `<button class="development-target" data-action="place-development" data-id="${tile.id}" data-tile="${tile.id}" data-height=".2" aria-label="${placement.kind === 'deployment' ? 'Deploy army unit' : placement.kind === 'building' ? 'Place building' : placement.kind === 'specialist' ? 'Assign specialist' : 'Expand settlement'} at hex ${tile.q}, ${tile.r}">${icon(placement.kind === 'deployment' ? 'flag' : placement.kind === 'building' ? 'plus' : 'sprout', 20)}</button>`;
   const selected = getSelectedUnit();
-  if (selected?.owner === 0)
+  if (!placement && selected?.owner === 0)
     for (const [id, cost] of reachable(state, selected)) {
       const t = state.tiles[id];
       html += `<button class="move-target" data-action="move-to" data-id="${id}" data-tile="${id}" data-height=".05" aria-label="Move ${UNITS[selected.kind].name} to ${TERRAIN[t.terrain].name} at ${t.q}, ${t.r}, ${cost} movement">${icon('dot', 12)}</button>`;
     }
+  if (!placement && selected?.owner === 0)
+    for (const tile of rangedTargets(state, selected))
+      html += `<button class="ranged-target" data-action="fire-at" data-id="${tile.id}" data-tile="${tile.id}" data-height=".15" aria-label="Fire ${UNITS[selected.kind].name} at hex ${tile.q}, ${tile.r}">${icon('crosshair', 19)}</button>`;
   for (const city of state.cities)
     if (state.tiles[city.tile].revealed) {
       html += `<button class="map-city ${selectedTile === city.tile && selectedUnitId === null ? 'selected' : ''}" data-action="city" data-id="${city.id}" data-tile="${city.tile}" data-height="1.3" style="--faction:${state.players[city.owner].color}" aria-label="${esc(city.name)}, ${city.population} population"><span class="city-level">${city.population}</span>${city.capital ? icon('crown', 12) : ''}<b>${esc(city.name)}</b><span class="city-marker-status">${city.owner === 0 ? icon('hammer', 11) : icon('shield', 11)}</span></button>`;
     }
   for (const unit of state.units)
-    if (state.tiles[unit.tile].revealed) {
+    if (deployed(unit) && state.tiles[unit.tile].revealed) {
       const selected = unit.id === selectedUnitId;
       html += `<button class="map-unit ${unit.owner === 0 ? 'friendly' : 'foreign'} ${selected ? 'selected' : ''} ${unit.moves === 0 ? 'spent' : ''}" data-action="unit" data-id="${unit.id}" data-tile="${unit.tile}" data-height=".65" style="--faction:${state.players[unit.owner].color}" title="${UNITS[unit.kind].name} · ${unit.hp} HP" aria-label="${unit.owner === 0 ? 'Your' : esc(state.players[unit.owner].name)} ${UNITS[unit.kind].name}" aria-pressed="${selected}">${icon(UNITS[unit.kind].icon, 19)}<span class="unit-health" style="width:${unit.hp * 0.7}%"></span>${unit.owner === 0 && unit.moves > 0 ? '<i class="unit-ready"></i>' : ''}</button>`;
     }
@@ -301,6 +347,10 @@ function selectTile(id: number) {
     return;
   }
   const selected = getSelectedUnit();
+  if (selected?.owner === 0 && rangedTargets(state, selected).some((t) => t.id === id)) {
+    applyAction(rangedAttack(state, selected.id, id), 'Ranged attack resolved.');
+    return;
+  }
   if (selected?.owner === 0 && selected.tile !== id && reachable(state, selected).has(id)) {
     const result = moveUnit(state, selected.id, id);
     if (result) toast(result, true);
@@ -313,7 +363,7 @@ function selectTile(id: number) {
     }
     return;
   }
-  const unit = state.units.find((u) => u.tile === id && u.owner === 0);
+  const unit = state.units.find((u) => deployed(u) && u.tile === id && u.owner === 0);
   const city = state.cities.find((c) => c.tile === id);
   if (unit && !city) {
     selectUnit(unit.id);
@@ -325,7 +375,9 @@ function selectTile(id: number) {
   playSound();
 }
 function nextUnit() {
-  const units = state.units.filter((u) => u.owner === 0 && u.moves > 0 && !u.fortified);
+  const units = state.units.filter(
+    (u) => u.owner === 0 && deployed(u) && u.moves > 0 && !u.fortified,
+  );
   if (!units.length) {
     toast('All units have orders. You can end your turn.');
     return;
@@ -347,6 +399,14 @@ function hover(id: number | null, x: number, y: number) {
   tooltip.hidden = false;
   const yields = tileYields(t);
   tooltip.innerHTML = `<b>${TERRAIN[t.terrain].name}</b>${t.resource ? `<span class="tooltip-resource">${esc(t.resource)}</span>` : ''}<div>${view.stat('wheat', yields.food, 'food')}${view.stat('hammer', yields.production)}${view.stat('coins', yields.gold, 'gold')}</div>`;
+  const attacker = getSelectedUnit(),
+    ranged = !!attacker && rangedTargets(state, attacker).some((t) => t.id === id);
+  const prediction =
+    attacker?.owner === 0 && (ranged || reachable(state, attacker).has(id))
+      ? combatPreview(state, attacker, id, ranged)
+      : null;
+  if (prediction)
+    tooltip.innerHTML = `<div class="combat-preview"><strong>${ranged ? 'Ranged attack' : 'Melee attack'}</strong><span>${prediction.attack} attack · ${prediction.defense} defense</span><b>${prediction.dealt} damage dealt</b><span>${prediction.received} damage received</span>${prediction.city && ranged ? '<small>Melee troops must capture settlements.</small>' : ''}</div>`;
   tooltip.style.left = `${Math.min(window.innerWidth - 175, x + 20)}px`;
   tooltip.style.top = `${Math.min(window.innerHeight - 180, y + 22)}px`;
 }
@@ -366,6 +426,12 @@ function openDialog(kind: string, id?: number) {
     const city = state.cities.find((c) => c.id === id && c.owner === 0);
     if (!city) return;
     html = empire.productionDialog(state, city);
+  } else if (kind === 'army') {
+    const commander = state.units.find(
+      (u) => u.id === id && u.owner === 0 && u.kind === 'commander',
+    );
+    if (!commander) return;
+    html = armyDialog(state, commander);
   } else if (kind === 'diplomacy') html = view.diplomacyDialog(state);
   else if (kind === 'victory') {
     html = view.victoryDialog(state);
@@ -489,6 +555,7 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       'empire',
       'campaign',
       'settlement',
+      'army',
     ].includes(action)
   ) {
     openDialog(action, id);
@@ -544,6 +611,23 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       closeDialog();
     }
     applyAction(error, 'A new age begins. Your legacy carries forward.');
+  } else if (action === 'fire-at') {
+    selectTile(id);
+  } else if (action === 'pack-army') {
+    const error = packUnit(state, id, Number(element.dataset.unit));
+    applyAction(error);
+    if (!error) openDialog('army', id);
+  } else if (action === 'deploy-army') {
+    placement = { kind: 'deployment', commanderId: id, unitId: Number(element.dataset.unit) };
+    selectedUnitId = id;
+    selectedTile = state.units.find((u) => u.id === id)!.tile;
+    closeDialog();
+    world?.focus(selectedTile);
+    render();
+  } else if (action === 'promote-commander') {
+    const error = promoteCommander(state, id, element.dataset.promotion!);
+    applyAction(error);
+    if (!error) openDialog('army', id);
   } else if (action === 'unit') {
     const target = state.units.find((u) => u.id === id),
       selected = getSelectedUnit();
@@ -551,7 +635,8 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       target &&
       target.owner !== 0 &&
       selected?.owner === 0 &&
-      reachable(state, selected).has(target.tile)
+      (reachable(state, selected).has(target.tile) ||
+        rangedTargets(state, selected).some((t) => t.id === target.tile))
     )
       selectTile(target.tile);
     else selectUnit(id);
@@ -559,7 +644,12 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
     const city = state.cities.find((c) => c.id === id);
     if (!city) return;
     const unit = getSelectedUnit();
-    if (city.owner !== 0 && unit?.owner === 0 && reachable(state, unit).has(city.tile))
+    if (
+      city.owner !== 0 &&
+      unit?.owner === 0 &&
+      (reachable(state, unit).has(city.tile) ||
+        rangedTargets(state, unit).some((t) => t.id === city.tile))
+    )
       selectTile(city.tile);
     else {
       closeDialog();
@@ -658,6 +748,13 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
 document.addEventListener('click', (event) => {
   const element = (event.target as Element).closest<HTMLElement>('[data-action]');
   if (element) void handleAction(element, event);
+});
+document.addEventListener('pointerover', (event) => {
+  const marker = (event.target as HTMLElement).closest<HTMLElement>('#map-markers [data-tile]');
+  if (marker) hover(Number(marker.dataset.tile), event.clientX, event.clientY);
+});
+document.addEventListener('pointerout', (event) => {
+  if ((event.target as HTMLElement).closest('#map-markers [data-tile]')) hover(null, 0, 0);
 });
 window.addEventListener('resize', layoutPanels);
 document.addEventListener('change', (event) => {

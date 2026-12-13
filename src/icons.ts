@@ -60,6 +60,7 @@ import {
   Sprout,
   RefreshCw,
   Settings2,
+  Crosshair,
   type IconNode,
 } from 'lucide';
 const nodes: Record<string, IconNode> = {
@@ -123,6 +124,9 @@ const nodes: Record<string, IconNode> = {
   sprout: Sprout,
   refresh: RefreshCw,
   settings: Settings2,
+  bow: Crosshair,
+  crosshair: Crosshair,
+  horse: Flag,
 };
 export function icon(name: string, size = 18) {
   const [tag, attrs, children] = nodes[name] ?? Compass;

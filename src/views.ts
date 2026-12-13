@@ -23,6 +23,10 @@ import {
   year,
   tileYields,
   strength,
+  unitMoves,
+  supportingCommander,
+  packedUnits,
+  commanderCapacity,
   canSettle,
   score,
 } from './engine';
@@ -49,7 +53,7 @@ export function header(s: GameState) {
 export function unitPanel(s: GameState, u: Unit) {
   const data = UNITS[u.kind];
   const tile = s.tiles[u.tile];
-  return `<div class="inspector-title"><span class="inspector-icon">${icon(data.icon, 25)}</span><div><span class="eyebrow">${u.owner === 0 ? 'YOUR UNIT' : esc(s.players[u.owner].name)}</span><h2>${data.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="unit-stats">${stat('move', `${u.moves}/${data.moves} movement`)}${stat('heart', `${u.hp} HP`)}${data.strength ? stat('swords', strength(s, u)) : ''}</div><p class="unit-description">${data.description}</p>${u.owner === 0 ? `<div class="unit-actions">${u.kind === 'settler' ? button('settle', 'Found town', 'flag', 'primary small', `data-id="${u.id}" ${!canSettle(s, u) ? 'disabled' : ''}`) : u.kind === 'builder' ? button('improve', tile.terrain === 'hills' ? 'Build mine' : 'Build farm', 'hammer', 'primary small', `data-id="${u.id}"`) : button('fortify', u.fortified ? 'Fortified' : 'Fortify & heal', 'shield', 'secondary small', `data-id="${u.id}"`)}${button('next-unit', 'Next unit', 'arrow-right', 'text-button')}</div><div class="movement-tip">${icon('dot', 13)} ${u.moves > 0 ? 'Select a highlighted hex to move' : 'Movement spent. End your turn to continue.'}</div>` : ''}`;
+  return `<div class="inspector-title"><span class="inspector-icon">${icon(data.icon, 25)}</span><div><span class="eyebrow">${u.owner === 0 ? 'YOUR UNIT' : esc(s.players[u.owner].name)}</span><h2>${data.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="unit-stats">${stat('move', `${u.moves}/${unitMoves(u)} movement`)}${stat('heart', `${u.hp} HP`)}${data.strength ? stat('swords', strength(s, u)) : ''}${data.range ? stat('crosshair', `${data.range} range`) : ''}</div><p class="unit-description">${data.description}</p>${supportingCommander(s, u) ? `<div class="command-support">${icon('flag', 13)} Commander support active</div>` : ''}${u.owner === 0 ? `<div class="unit-actions">${u.kind === 'commander' ? button('army', `Manage army · ${packedUnits(s, u).length}/${commanderCapacity(u)}`, 'flag', 'primary small', `data-id="${u.id}"`) : u.kind === 'settler' ? button('settle', 'Found town', 'flag', 'primary small', `data-id="${u.id}" ${!canSettle(s, u) ? 'disabled' : ''}`) : u.kind === 'builder' ? button('improve', tile.terrain === 'hills' ? 'Build mine' : 'Build farm', 'hammer', 'primary small', `data-id="${u.id}"`) : button('fortify', u.fortified ? 'Fortified' : 'Fortify & heal', 'shield', 'secondary small', `data-id="${u.id}"`)}${button('next-unit', 'Next unit', 'arrow-right', 'text-button')}</div><div class="movement-tip">${icon('dot', 13)} ${u.moves > 0 ? (data.range ? 'Select a red target to fire, or a pale hex to move.' : 'Select a highlighted hex to move') : 'Movement spent. End your turn to continue.'}</div>` : ''}`;
 }
 export function tilePanel(s: GameState, tile: Tile) {
   const y = tileYields(tile),

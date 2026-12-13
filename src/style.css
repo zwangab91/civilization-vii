@@ -2590,6 +2590,128 @@ kbd {
   outline: 3px solid #f8e5a0;
   outline-offset: 4px;
 }
+.ranged-target {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #934b39de;
+  border: 2px solid #f1ba8f;
+  color: #fff0cf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+.ranged-target:hover {
+  background: #b46b47;
+  outline: 3px solid #f1ba8f66;
+  outline-offset: 4px;
+}
+.command-support {
+  color: #708349;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.combat-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 170px;
+}
+.combat-preview strong {
+  font-family: var(--serif);
+  font-size: 21px;
+  color: #f4d4a4;
+}
+.combat-preview b {
+  color: #e4b28e;
+}
+.combat-preview small {
+  font-size: 9px;
+}
+.army-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  background: #e8ecda;
+  padding: 18px;
+}
+.army-summary span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+}
+.army-units > div {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 5px;
+  border-bottom: 1px solid var(--line);
+}
+.army-units > div > span {
+  flex: 1;
+}
+.army-units h3 {
+  font: 500 26px var(--serif);
+  margin: 0 0 4px;
+}
+.army-units small {
+  font-size: 10px;
+  color: #859075;
+}
+.commander-promotions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.promotion-choice {
+  padding: 20px;
+  border: 1px solid #ccd4b8;
+  background: #f2f1e4;
+  text-align: left;
+}
+.promotion-choice.selected {
+  background: #e2e8cd;
+  opacity: 1;
+  border-color: #94a570;
+}
+.promotion-choice h3 {
+  font: 500 25px var(--serif);
+  margin: 12px 0 9px;
+}
+.promotion-choice p {
+  font-size: 11px;
+  color: #7f886f;
+  line-height: 1.7;
+  min-height: 55px;
+}
+.promotion-choice > span {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: #7e8a66;
+}
+@media (max-width: 720px) {
+  .army-summary {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .commander-promotions {
+    grid-template-columns: 1fr;
+  }
+  .promotion-choice p {
+    min-height: 0;
+  }
+  .army-units > div {
+    gap: 12px;
+  }
+  .army-units h3 {
+    font-size: 23px;
+  }
+}
 .production-summary {
   display: flex;
   gap: 24px;

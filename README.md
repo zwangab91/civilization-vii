@@ -1,6 +1,6 @@
 # Empires of Earth
 
-A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and procedural assets. **Functional parity has not been reached.** The current build adds campaign and settlement systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
+A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and procedural assets. **Functional parity has not been reached.** The current build adds campaign, settlement, and warfare systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
 
 ![Empires of Earth game screenshot](docs/screenshot.png)
 
@@ -31,7 +31,10 @@ The generated `dist/` is a static site with relative asset paths. Fonts, icons, 
 - Population placement on adjacent rural hexes or as specialists in complete urban districts. Improvements are automatic. Urban districts hold two buildings, replace rural yields, and provide adjacency bonuses.
 - Production with retained progress when switching, immediate gold purchases, age-gated buildings, science and culture trees, and configurable social policies.
 - Five resource types, settlement resource slots, and allocation of resource bonuses.
-- Scouts, warriors, settlers, melee combat, terrain defenses, fortification, healing, city capture, diplomacy, and two AI rivals using the same economy. Legacy builders remain usable when importing old saves.
+- Scouts, warriors, settlers, archers, cavalry, catapults, galleys, frigates, infantry, artillery, and army commanders. Legacy builders remain usable when importing old saves.
+- Ranged targeting and mountain line of sight, siege bonuses, coastal naval production, melee settlement capture, combat previews, terrain defenses, fortification and healing.
+- Commanders pack and transport land armies, deploy onto chosen hexes, support nearby troops, earn combat experience and unlock promotions. AI rivals recruit mixed armies and use ranged fire and commander abilities.
+- Basic diplomatic gifts, trade agreements, war, and peace.
 - Modern scientific and cultural victories, capital conquest, score victory at turn 210, and defeat after losing every settlement.
 - Versioned autosaves and portable JSON import/export. Original version-1 saves migrate to the new campaign structure without losing existing progress.
 - Desktop and mobile controls, keyboard access, map overlays, minimap, chronicle, and optional synthesized sound.
@@ -45,7 +48,9 @@ The generated `dist/` is a static site with relative asset paths. Fonts, icons, 
 5. Choose technologies and civics independently. Equip policies and allocate improved resources using the world-panel buttons.
 6. End turns to advance the economy, research, production, and AI. At an age boundary, choose the civilization and legacy bonus for the next age.
 
-Movement costs vary by terrain. Navigation permits water crossing; mountains are impassable. One unit occupies each hex. Attack hostile units and settlements by moving into them after declaring war. Fortified units gain defense and heal faster.
+Movement costs vary by terrain. Navigation permits water crossing; mountains are impassable. One deployed unit occupies each hex; packed troops travel with their commander. Melee troops attack by entering hostile hexes. Ranged troops fire at red targets, and mountains block their line of sight. Ranged attacks leave settlements at 1 HP for melee capture. Ships are produced in coastal settlements and use water routes. Fortified units gain defense and heal faster.
+
+Select an Army Commander and open **Manage army** to pack adjacent troops. Move the commander normally, then deploy troops onto highlighted adjacent land. Deployed troops wait until the next turn to act. Battles within two hexes earn commander experience. Losing the commander also loses its packed army.
 
 | Key    | Action                                             |
 | ------ | -------------------------------------------------- |
@@ -70,10 +75,10 @@ npm run build
 
 Browser tests use `/usr/bin/chromium` when available, otherwise Playwright Chromium (`npx playwright install chromium`). Set `CHROMIUM_PATH` for another executable. Tests cover the actual map controls, settlement management, resource and policy choices, age transitions, persistence, battle and victory flows, and mobile layouts. Simulation tests include full multi-age campaigns and migration of an actual version-1 fixture.
 
-`src/catalog.ts` defines data and types; `engine.ts` coordinates turns and actions; `settlements.ts` implements development and economy; `governance.ts` implements civics, traits and age transitions; `migrations.ts` validates campaign saves. `world.ts` renders the map, `views.ts` and `empireViews.ts` render the interface, and `main.ts` connects controls and persistence.
+`src/catalog.ts` defines data and types; `engine.ts` coordinates turns and actions; `settlements.ts` implements development and economy; `governance.ts` implements civics, traits and age transitions; `warfare.ts` handles ranged attacks and commanders; `migrations.ts` validates campaign saves. `world.ts` renders the map, `views.ts` and `empireViews.ts` render the interface, and `main.ts` connects controls and persistence.
 
 ## Remaining gaps
 
-Ranged/naval warfare, commanders, independent powers, religion, map trade routes, crisis systems, richer legacy objectives, masteries, multiplayer, AI planning, and content breadth still need implementation. Current town supply uses distance rather than route connectivity. AI has full map knowledge. Revealed terrain stays visible; the river is decorative. Source-specific rules and balance require comparison with accessible reference material.
+Independent powers, influence-based diplomacy, religion, map trade routes, crisis systems, richer legacy objectives, masteries, multiplayer, deeper AI planning, and content breadth still need implementation. Warfare still needs naval commanders, richer promotion trees, reinforcement orders, unit upgrade choices, and army formations. Current town supply uses distance rather than route connectivity. AI has full map knowledge. Revealed terrain stays visible; the river is decorative. Source-specific rules and balance require comparison with accessible reference material.
 
 See [the implementation roadmap](docs/ROADMAP.md), [parity acceptance criteria](docs/PARITY.md), and [third-party notices](THIRD_PARTY.md). This is an independent project and is not affiliated with Civilization's creators.

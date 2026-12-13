@@ -5,7 +5,8 @@ The active objective is functional parity with Civilization VII using original i
 - [x] Initial engine, procedural map, movement, melee combat, basic diplomacy and persistence.
 - [x] Campaign and settlement foundation: three ages, civilization choices, persistent leaders, legacy records, towns and promotion, specializations, districts, population choices, specialists, resource allocation, happiness, civics and policies.
 - [x] Old-save migration, full multi-age simulation checks, and browser interaction coverage for the campaign foundation.
-- [ ] Warfare: ranged, siege and naval units; commanders, packing/deployment, promotions and combat previews.
+- [x] Warfare foundation: ranged, siege and naval units; army commanders, packing/deployment, three promotions, support auras and combat previews.
+- [ ] Warfare depth: naval commanders, formation orders, reinforcement systems, explicit age upgrades and broader promotion trees.
 - [ ] World interaction: independent powers, influence-based diplomacy, merchants and map routes, religion and distant-land objectives.
 - [ ] Campaign depth: crises, masteries, age-specific legacy objectives and final projects, overbuilding, government choices and civilization-specific progression.
 - [ ] Setup variety, stronger AI plans, multiplayer synchronization and reconnect behavior.
