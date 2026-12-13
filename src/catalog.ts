@@ -52,6 +52,7 @@ export interface Tile {
   district?: 'rural' | 'urban';
   buildings?: Building[];
   specialists?: number;
+  independentId?: number;
 }
 export interface Unit {
   id: number;
@@ -65,6 +66,8 @@ export interface Unit {
   experience?: number;
   promotions?: string[];
   homeCityId?: number;
+  levyOrigin?: number;
+  levyTurns?: number;
 }
 export interface City {
   id: number;
@@ -139,6 +142,22 @@ export interface TradeRoute {
   path: number[];
   remaining: number;
 }
+export type IndependentKind = 'scientific' | 'cultural' | 'mercantile' | 'militaristic';
+export interface IndependentPower {
+  id: number;
+  tile: number;
+  name: string;
+  kind: IndependentKind;
+  temperament: 'welcoming' | 'hostile';
+  hp: number;
+  metBy: number[];
+  hostileTo: number[];
+  standing: Record<number, number>;
+  envoys: Record<number, number>;
+  suzerain: number | null;
+  suzerainTurns: number;
+  levyCooldown: number;
+}
 export interface GameEvent {
   turn: number;
   text: string;
@@ -163,6 +182,7 @@ export interface GameState {
   ageProgress: number;
   transition: { from: Age; to: Age } | null;
   tradeRoutes?: TradeRoute[];
+  independentPowers?: IndependentPower[];
 }
 export interface Yields {
   food: number;

@@ -4,6 +4,7 @@ import { initializeSettlement, availableResources } from './settlements';
 import { commanderCapacity, COMMANDER_PROMOTIONS, deployed, packedUnits } from './warfare';
 import { AGREEMENTS } from './diplomaticSystems';
 import { distance } from './hex';
+import { INDEPENDENT_KINDS } from './independents';
 
 export function upgradeLegacySave(state: GameState) {
   const age = Math.min(
@@ -124,6 +125,64 @@ export function validateCampaign(state: GameState) {
     )
       fail();
   }
+  if (state.independentPowers !== undefined && !Array.isArray(state.independentPowers)) fail();
+  const powerTiles = new Set<number>();
+  const owners = (v: unknown): v is number[] =>
+    Array.isArray(v) && new Set(v).size === v.length && v.every((id) => [0, 1, 2].includes(id));
+  for (const power of state.independentPowers ?? []) {
+    if (
+      !power ||
+      !count(power.id) ||
+      power.id >= state.nextId ||
+      entityIds.has(power.id) ||
+      !count(power.tile, state.tiles.length - 1) ||
+      powerTiles.has(power.tile) ||
+      typeof power.name !== 'string' ||
+      !power.name.trim() ||
+      power.name.length > 80 ||
+      !Object.hasOwn(INDEPENDENT_KINDS, power.kind) ||
+      !['welcoming', 'hostile'].includes(power.temperament) ||
+      !count(power.hp, 100) ||
+      power.hp === 0 ||
+      !owners(power.metBy) ||
+      !owners(power.hostileTo) ||
+      !record(power.standing) ||
+      !record(power.envoys) ||
+      !count(power.suzerainTurns) ||
+      !count(power.levyCooldown, 15)
+    )
+      fail();
+    entityIds.add(power.id);
+    powerTiles.add(power.tile);
+    const center = state.tiles[power.tile];
+    if (
+      center.owner !== null ||
+      center.independentId !== power.id ||
+      ['ocean', 'mountain'].includes(center.terrain) ||
+      state.cities.some((c) => c.tile === power.tile) ||
+      state.units.some((u) => u.tile === power.tile)
+    )
+      fail();
+    for (const [id, value] of Object.entries(power.standing))
+      if (!['0', '1', '2'].includes(id) || !count(value, 200)) fail();
+    for (const [id, value] of Object.entries(power.envoys))
+      if (
+        !['0', '1', '2'].includes(id) ||
+        !count(value, 10) ||
+        (Number(value) > 0 &&
+          (!power.metBy.includes(Number(id)) || power.hostileTo.includes(Number(id))))
+      )
+        fail();
+    if (
+      power.suzerain !== null &&
+      (![0, 1, 2].includes(power.suzerain) ||
+        !power.metBy.includes(power.suzerain) ||
+        power.hostileTo.includes(power.suzerain) ||
+        (power.standing[power.suzerain] ?? 0) < 100)
+    )
+      fail();
+    if (power.suzerain === null && power.suzerainTurns !== 0) fail();
+  }
   if (
     ![0, 1, 2].includes(state.age) ||
     !count(state.ageTurn, 10000) ||
@@ -193,6 +252,15 @@ export function validateCampaign(state: GameState) {
         fail();
   }
   for (const unit of state.units) {
+    if (unit.levyOrigin !== undefined || unit.levyTurns !== undefined) {
+      if (
+        !(state.independentPowers ?? []).some((p) => p.id === unit.levyOrigin) ||
+        !count(unit.levyTurns, 10) ||
+        unit.levyTurns === 0 ||
+        !['warrior', 'infantry'].includes(unit.kind)
+      )
+        fail();
+    }
     if (unit.homeCityId !== undefined && !state.cities.some((c) => c.id === unit.homeCityId))
       fail();
     if (unit.experience !== undefined && !count(unit.experience)) fail();
@@ -254,6 +322,17 @@ export function validateCampaign(state: GameState) {
       fail();
   }
   for (const tile of state.tiles) {
+    if (tile.independentId !== undefined) {
+      const power = state.independentPowers?.find((p) => p.id === tile.independentId);
+      if (
+        !power ||
+        distance(tile, state.tiles[power.tile]) > 1 ||
+        tile.owner !== null ||
+        tile.settlementId !== undefined ||
+        tile.district !== undefined
+      )
+        fail();
+    }
     if (tile.settlementId !== undefined) {
       const city = state.cities.find((c) => c.id === tile.settlementId);
       if (!city || tile.owner !== city.owner) fail();

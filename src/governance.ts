@@ -1,3 +1,4 @@
+import { transitionIndependents } from './independents';
 import {
   AGE_LENGTH,
   AGES,
@@ -523,6 +524,7 @@ export function transitionAge(
   state.ageProgress = 0;
   state.transition = null;
   state.tradeRoutes = [];
+  transitionIndependents(state);
   state.events.unshift({
     turn: state.turn,
     type: 'good',

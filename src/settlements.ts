@@ -144,6 +144,7 @@ export function growthSites(state: GameState, city: City): Tile[] {
   return state.tiles.filter(
     (t) =>
       !t.district &&
+      t.independentId === undefined &&
       t.terrain !== 'mountain' &&
       (t.owner === null ||
         (t.owner === city.owner && (t.settlementId === city.id || t.settlementId === undefined))) &&

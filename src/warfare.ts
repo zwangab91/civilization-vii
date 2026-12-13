@@ -3,6 +3,12 @@ import { distance, neighbors, tileAt } from './hex';
 import { governanceStrength } from './governance';
 import { warSupport } from './diplomaticSystems';
 import { cleanTradeAssignments } from './trade';
+import {
+  independentStrength,
+  powerAt,
+  independentCombatPreview,
+  damageIndependent,
+} from './independents';
 
 export const COMMANDER_PROMOTIONS = [
   {
@@ -79,6 +85,7 @@ export function strength(state: GameState, unit: Unit, defending = false, ranged
       (p.techs.includes('gunpowder') ? 8 : 0) +
       (p.techs.includes('combustion') ? 12 : 0) +
       governanceStrength(p) +
+      independentStrength(state, unit.owner) +
       Math.max(0, warSupport(state, unit.owner)) +
       (commander ? 3 + (commander.promotions?.includes('tactics') ? 5 : 0) : 0) -
       Math.floor((100 - unit.hp) / 10) +
@@ -124,7 +131,7 @@ export function rangedTargets(state: GameState, unit: Unit): Tile[] {
       state.units.find(
         (u) => deployed(u) && u.tile === t.id && atWar(state, unit.owner, u.owner),
       ) ?? state.cities.find((c) => c.tile === t.id && atWar(state, unit.owner, c.owner));
-    return !!enemy;
+    return !!enemy || !!powerAt(state, t.id)?.hostileTo.includes(unit.owner);
   });
 }
 export function combatPreview(state: GameState, unit: Unit, target: number, ranged = false) {
@@ -132,6 +139,21 @@ export function combatPreview(state: GameState, unit: Unit, target: number, rang
     (u) => deployed(u) && u.tile === target && atWar(state, unit.owner, u.owner),
   );
   const city = state.cities.find((c) => c.tile === target && atWar(state, unit.owner, c.owner));
+  const power = powerAt(state, target);
+  if (power?.hostileTo.includes(unit.owner))
+    return {
+      enemy,
+      city,
+      power,
+      ...independentCombatPreview(
+        state,
+        unit,
+        power,
+        strength(state, unit, false, ranged) + (ranged ? (UNITS[unit.kind].siegeBonus ?? 0) : 0),
+        ranged,
+      ),
+      ranged,
+    };
   if (!enemy && !city) return null;
   const attack =
     strength(state, unit, false, ranged) +
@@ -140,6 +162,7 @@ export function combatPreview(state: GameState, unit: Unit, target: number, rang
   return {
     enemy,
     city,
+    power: undefined,
     attack,
     defense,
     dealt: Math.max(15, Math.round(32 + (attack - defense) * 1.3)),
@@ -167,6 +190,11 @@ export function rangedAttack(state: GameState, id: number, target: number): stri
   if (!unit || !rangedTargets(state, unit).some((t) => t.id === target))
     return 'Choose a visible enemy within firing range and line of sight, with movement remaining.';
   const preview = combatPreview(state, unit, target, true)!;
+  if (preview.power) {
+    awardCommanderExperience(state, unit, 4);
+    damageIndependent(state, unit, preview.power, preview.attack, true);
+    return null;
+  }
   const defender = preview.enemy ?? preview.city!;
   defender.hp -= preview.dealt;
   unit.moves = 0;
@@ -240,6 +268,7 @@ export function deploymentSites(state: GameState, commander: Unit): Tile[] {
     (t) =>
       t.terrain !== 'ocean' &&
       t.terrain !== 'mountain' &&
+      !powerAt(state, t.id) &&
       !state.units.some((u) => deployed(u) && u.tile === t.id) &&
       !state.cities.some((c) => c.tile === t.id && c.owner !== commander.owner),
   );

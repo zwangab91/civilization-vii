@@ -8,6 +8,7 @@ import {
 } from './catalog';
 import { neighbors, distance } from './hex';
 import { relationBetween } from './diplomaticSystems';
+import { powerAt } from './independents';
 
 const hostile = (s: GameState, a: number, b: number) => relationBetween(s, a, b)?.status === 'war';
 export function tradePath(
@@ -32,6 +33,7 @@ export function tradePath(
       if (
         previous.has(t.id) ||
         t.terrain === 'mountain' ||
+        !!powerAt(s, t.id) ||
         (t.terrain === 'ocean' && !s.players[owner].techs.includes('navigation')) ||
         (t.owner !== null && hostile(s, owner, t.owner))
       )

@@ -63,6 +63,21 @@ export * from './governance';
 export * from './warfare';
 export * from './diplomaticSystems';
 export * from './trade';
+export * from './independents';
+import {
+  initializeIndependents,
+  discoverIndependents,
+  independentYields,
+  powerAt,
+  damageIndependent,
+  tickIndependents,
+  independentAction,
+  incorporationError,
+  levyError,
+  removeIndependent,
+  independentEvent,
+  independentCivilizationName,
+} from './independents';
 import {
   hasAgreement,
   proposeAgreement,
@@ -151,6 +166,7 @@ export function addUnit(state: GameState, owner: number, kind: UnitKind, tile: n
 }
 export function reveal(state: GameState, center: Tile, radius: number) {
   for (const tile of state.tiles) if (distance(center, tile) <= radius) tile.revealed = true;
+  discoverIndependents(state);
   for (const relation of state.relations) {
     if (
       !relation.met &&
@@ -163,7 +179,11 @@ export function reveal(state: GameState, center: Tile, radius: number) {
 }
 function claim(state: GameState, city: City, radius = 1) {
   for (const tile of state.tiles)
-    if (tile.owner === null && distance(tile, state.tiles[city.tile]) <= radius) {
+    if (
+      tile.owner === null &&
+      tile.independentId === undefined &&
+      distance(tile, state.tiles[city.tile]) <= radius
+    ) {
       tile.owner = city.owner;
       tile.settlementId = city.id;
     }
@@ -378,6 +398,7 @@ export function newGame(
     addUnit(state, owner, 'scout', scoutTile.id);
     addUnit(state, owner, 'warrior', warriorTile.id);
   }
+  initializeIndependents(state);
   log(state, 'Aurelia is founded. The first page of your history begins.', 'good');
   return state;
 }
@@ -388,9 +409,10 @@ export function empireYields(state: GameState, owner = 0): Yields {
     for (const key of Object.keys(total) as (keyof Yields)[]) total[key] += y[key];
   }
   const diplomacyIncome = diplomacyYields(state, owner),
-    tradeIncome = tradeYields(state, owner);
+    tradeIncome = tradeYields(state, owner),
+    independentIncome = independentYields(state, owner);
   for (const key of Object.keys(total) as (keyof Yields)[])
-    total[key] += diplomacyIncome[key] + tradeIncome[key];
+    total[key] += diplomacyIncome[key] + tradeIncome[key] + independentIncome[key];
   total.gold -= state.units.filter((u) => u.owner === owner).length;
   total.gold +=
     state.relations.filter(
@@ -428,11 +450,13 @@ export function availableProducts(state: GameState, city: City): Product[] {
 }
 export function movementCost(state: GameState, unit: Unit, tile: Tile) {
   if (tile.terrain === 'mountain') return Infinity;
+  const power = powerAt(state, tile.id);
+  if (power && (!power.hostileTo.includes(unit.owner) || !canMelee(unit))) return Infinity;
   if (naval(unit)) {
     if (
       tile.terrain !== 'ocean' &&
       !(
-        state.cities.some((c) => c.tile === tile.id) &&
+        (state.cities.some((c) => c.tile === tile.id) || power) &&
         neighbors(state, tile).some((t) => t.terrain === 'ocean')
       )
     )
@@ -469,7 +493,8 @@ export function reachable(state: GameState, unit: Unit): Map<number, number> {
     if (
       id !== unit.tile &&
       (state.units.some((u) => deployed(u) && u.tile === id && u.owner !== unit.owner) ||
-        state.cities.some((c) => c.tile === id && c.owner !== unit.owner))
+        state.cities.some((c) => c.tile === id && c.owner !== unit.owner) ||
+        powerAt(state, id))
     )
       continue;
     for (const next of neighbors(state, tile)) {
@@ -492,6 +517,15 @@ export function moveUnit(state: GameState, id: number, target: number): string |
   const cost = reachable(state, unit).get(target);
   if (cost === undefined) return 'That hex is out of reach or blocked.';
   unit.fortified = false;
+  const power = powerAt(state, target);
+  if (power) {
+    const preview = combatPreview(state, unit, target)!;
+    awardCommanderExperience(state, unit, preview.dealt >= power.hp ? 8 : 4);
+    damageIndependent(state, unit, power, preview.attack);
+    if (unit.hp > 0 && unit.owner === 0) reveal(state, state.tiles[unit.tile], 2);
+    cleanResourceAssignments(state);
+    return null;
+  }
   const enemy = state.units.find((u) => deployed(u) && u.tile === target && u.owner !== unit.owner);
   const city = state.cities.find((c) => c.tile === target && c.owner !== unit.owner);
   if (
@@ -556,17 +590,64 @@ export function canSettle(state: GameState, unit: Unit) {
     unit.moves > 0 &&
     !['ocean', 'mountain'].includes(tile.terrain) &&
     (tile.owner === null || tile.owner === unit.owner) &&
-    state.cities.every((c) => distance(tile, state.tiles[c.tile]) >= 4)
+    state.cities.every((c) => distance(tile, state.tiles[c.tile]) >= 4) &&
+    (state.independentPowers ?? []).every((p) => distance(tile, state.tiles[p.tile]) >= 4)
   );
 }
 export function settle(state: GameState, id: number): string | null {
   if (state.winner !== null || state.transition) return 'Resolve the campaign decision first.';
   const unit = state.units.find((u) => u.id === id);
   if (!unit || !canSettle(state, unit))
-    return 'Find unclaimed land at least four hexes from every city, with movement remaining.';
+    return 'Find unclaimed land at least four hexes from every settlement or independent power, with movement remaining.';
   const city = addCity(state, unit.owner, unit.tile);
   state.units = state.units.filter((u) => u.id !== id);
   if (unit.owner === 0) log(state, `${city.name} is founded. Your empire grows.`, 'good');
+  return null;
+}
+export function incorporateIndependent(state: GameState, id: number, owner = 0): string | null {
+  const error = incorporationError(state, id, owner);
+  if (error) return error;
+  const power = state.independentPowers!.find((p) => p.id === id)!;
+  state.players[owner].influence -= 80;
+  state.players[owner].gold -= 100;
+  removeIndependent(state, id, owner);
+  const city = addCity(state, owner, power.tile);
+  city.name = power.name;
+  city.population = 3;
+  initializeSettlement(state, city);
+  independentEvent(
+    state,
+    power,
+    `${power.name} joins ${independentCivilizationName(state, owner)} as a town of three population.`,
+    owner === 0 ? 'good' : 'info',
+  );
+  return null;
+}
+export function levyIndependent(state: GameState, id: number, owner = 0): string | null {
+  const error = levyError(state, id, owner);
+  if (error) return error;
+  const power = state.independentPowers!.find((p) => p.id === id)!;
+  const tile = neighbors(state, state.tiles[power.tile]).find(
+    (t) =>
+      !['ocean', 'mountain'].includes(t.terrain) &&
+      !state.units.some((u) => deployed(u) && u.tile === t.id) &&
+      !state.cities.some((c) => c.tile === t.id),
+  );
+  if (!tile) return 'Clear a land hex next to this power before levying troops.';
+  state.players[owner].influence -= 20;
+  state.players[owner].gold -= 50;
+  const unit = addUnit(state, owner, state.age === 0 ? 'warrior' : 'infantry', tile.id);
+  unit.moves = 0;
+  unit.levyOrigin = power.id;
+  unit.levyTurns = 10;
+  power.levyCooldown = 15;
+  if (owner === 0) reveal(state, tile, 2);
+  independentEvent(
+    state,
+    power,
+    `${power.name} provides ${UNITS[unit.kind].name} to ${independentCivilizationName(state, owner)} for ten turns.`,
+    owner === 0 ? 'good' : 'info',
+  );
   return null;
 }
 export function improve(state: GameState, id: number): string | null {
@@ -847,6 +928,22 @@ function aiTurn(state: GameState, owner: number) {
     player.research = techs[Math.floor(random(state) * techs.length)]?.id ?? null;
   }
   const relation = state.relations.find((r) => r.player === owner)!;
+  const knownPowers = (state.independentPowers ?? []).filter((p) => p.metBy.includes(owner));
+  for (const power of knownPowers) {
+    if (power.suzerain === owner) {
+      if (
+        state.cities.filter((c) => c.owner === owner).length < settlementLimit(player) &&
+        player.gold > 180 &&
+        !incorporationError(state, power.id, owner)
+      )
+        incorporateIndependent(state, power.id, owner);
+      else if (relation.status === 'war' && player.gold > 100)
+        levyIndependent(state, power.id, owner);
+    } else if (state.turn % 4 === owner && player.influence > 40) {
+      if (!(power.envoys[owner] > 0)) independentAction(state, power.id, 'befriend', owner);
+      else if (player.influence > 70) independentAction(state, power.id, 'support', owner);
+    }
+  }
   if (
     relation.met &&
     relation.status === 'peace' &&
@@ -892,6 +989,11 @@ function aiTurn(state: GameState, owner: number) {
           (c) =>
             atWar(state, owner, c.owner) &&
             distance(state.tiles[c.tile], state.tiles[unit.tile]) <= 3,
+        ) ||
+        knownPowers.some(
+          (p) =>
+            p.hostileTo.includes(owner) &&
+            distance(state.tiles[p.tile], state.tiles[unit.tile]) <= 3,
         );
       if (closeEnemy)
         for (const cargo of packedUnits(state, unit)) {
@@ -918,7 +1020,11 @@ function aiTurn(state: GameState, owner: number) {
     const shots = rangedTargets(state, unit).sort((a, b) => {
       const av = combatPreview(state, unit, a.id, true)!,
         bv = combatPreview(state, unit, b.id, true)!;
-      return bv.dealt - (bv.enemy?.hp ?? bv.city!.hp) - (av.dealt - (av.enemy?.hp ?? av.city!.hp));
+      return (
+        bv.dealt -
+        (bv.enemy?.hp ?? bv.city?.hp ?? bv.power!.hp) -
+        (av.dealt - (av.enemy?.hp ?? av.city?.hp ?? av.power!.hp))
+      );
     });
     if (shots[0]) {
       rangedAttack(state, unit.id, shots[0].id);
@@ -933,7 +1039,8 @@ function aiTurn(state: GameState, owner: number) {
           (t) =>
             t.owner === null &&
             !['mountain', 'ocean'].includes(t.terrain) &&
-            state.cities.every((c) => distance(t, state.tiles[c.tile]) >= 4),
+            state.cities.every((c) => distance(t, state.tiles[c.tile]) >= 4) &&
+            (state.independentPowers ?? []).every((p) => distance(t, state.tiles[p.tile]) >= 4),
         )
         .sort(
           (a, b) => distance(a, state.tiles[unit.tile]) - distance(b, state.tiles[unit.tile]),
@@ -964,6 +1071,21 @@ function aiTurn(state: GameState, owner: number) {
             distance(state.tiles[b.tile], state.tiles[unit.tile]),
         )
         .map((c) => state.tiles[c.tile])[0];
+    if (!target && UNITS[unit.kind].strength > 0 && unit.kind !== 'scout') {
+      const power = knownPowers
+        .filter(
+          (p) =>
+            (state.independentPowers ?? []).includes(p) &&
+            p.hostileTo.includes(owner) &&
+            distance(state.tiles[p.tile], state.tiles[unit.tile]) <= 6,
+        )
+        .sort(
+          (a, b) =>
+            distance(state.tiles[a.tile], state.tiles[unit.tile]) -
+            distance(state.tiles[b.tile], state.tiles[unit.tile]),
+        )[0];
+      if (power) target = state.tiles[power.tile];
+    }
     if (target) {
       const preferred =
         unit.kind === 'commander'
@@ -1115,6 +1237,7 @@ export function endTurn(state: GameState): void {
   for (const relation of state.relations) if (relation.trade > 0) relation.trade--;
   tickDiplomacy(state);
   tickTrade(state);
+  tickIndependents(state);
   for (const player of state.players.slice(1))
     if (state.cities.some((c) => c.owner === player.id)) aiTurn(state, player.id);
   state.turn++;
@@ -1276,6 +1399,7 @@ export function deserialize(text: string): GameState {
   if ((s.winner === null) !== (s.victory === null))
     throw new Error('This save has an incomplete victory result.');
   if (Number(s.version) === 1) upgradeLegacySave(s);
+  initializeIndependents(s);
   validateCampaign(s);
   return s;
 }
