@@ -1,0 +1,1143 @@
+{
+  "author": "Wildfire Games",
+  "authorUrl": "https://wildfiregames.com/",
+  "license": "CC-BY-SA-3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "repository": "https://github.com/0ad/0ad",
+  "revision": "61a3b9507d974084e6badb88a0826bd89a6d5b8b",
+  "modifications": "Selected actor mesh parts converted from COLLADA to normalized, static GLB. Textures converted to WebP, limited to 1024px (512px for separate AO atlases). Optional decorative props omitted. Materials adapted for Three.js. Derivatives retain CC-BY-SA-3.0.",
+  "models": {
+    "roman-house-0": {
+      "file": "models/roman-house-0.glb",
+      "actors": ["structures/romans/house.xml"],
+      "triangles": 1173,
+      "height": 1.0776746224638902
+    },
+    "roman-house-1": {
+      "file": "models/roman-house-1.glb",
+      "actors": ["structures/romans/house.xml"],
+      "triangles": 1376,
+      "height": 1.3997738105408757
+    },
+    "roman-house-2": {
+      "file": "models/roman-house-2.glb",
+      "actors": ["structures/romans/house.xml"],
+      "triangles": 925,
+      "height": 1.0584505720589967
+    },
+    "roman-house-3": {
+      "file": "models/roman-house-3.glb",
+      "actors": ["structures/romans/house.xml"],
+      "triangles": 1085,
+      "height": 1.191053192917116
+    },
+    "roman-center": {
+      "file": "models/roman-center.glb",
+      "actors": [
+        "props/structures/romans/rome_cc_columns.xml",
+        "props/structures/romans/rome_cc_statues.xml",
+        "props/structures/romans/rome_cc_trans.xml",
+        "structures/romans/civic_centre.xml"
+      ],
+      "triangles": 10510,
+      "height": 0.650896209699452
+    },
+    "roman-temple": {
+      "file": "models/roman-temple.glb",
+      "actors": ["structures/romans/temple.xml"],
+      "triangles": 4462,
+      "height": 0.6718363836044133
+    },
+    "roman-market": {
+      "file": "models/roman-market.glb",
+      "actors": [
+        "props/structures/romans/market_nature.xml",
+        "props/structures/romans/market_struct1_trans.xml",
+        "props/structures/romans/market_struct2.xml",
+        "structures/romans/market.xml"
+      ],
+      "triangles": 7456,
+      "height": 0.5005484354021943
+    },
+    "han-house-0": {
+      "file": "models/han-house-0.glb",
+      "actors": ["structures/han/house.xml"],
+      "triangles": 1000,
+      "height": 0.6656152719128696
+    },
+    "han-house-1": {
+      "file": "models/han-house-1.glb",
+      "actors": ["structures/han/house.xml"],
+      "triangles": 1600,
+      "height": 0.6922841714004891
+    },
+    "han-house-2": {
+      "file": "models/han-house-2.glb",
+      "actors": ["structures/han/house.xml"],
+      "triangles": 1562,
+      "height": 0.7016263215623898
+    },
+    "han-house-3": {
+      "file": "models/han-house-3.glb",
+      "actors": ["structures/han/house.xml"],
+      "triangles": 1961,
+      "height": 0.9922356032931559
+    },
+    "han-center": {
+      "file": "models/han-center.glb",
+      "actors": [
+        "props/structures/han/civic_center_bixie.xml",
+        "props/structures/han/civic_center_leaves.xml",
+        "props/structures/han/civic_center_nature.xml",
+        "props/structures/han/civic_center_trunks.xml",
+        "structures/han/civil_centre.xml"
+      ],
+      "triangles": 14760,
+      "height": 0.9208964816731262
+    },
+    "han-temple": {
+      "file": "models/han-temple.glb",
+      "actors": ["structures/han/temple.xml"],
+      "triangles": 2752,
+      "height": 0.8798489800435552
+    },
+    "han-market": {
+      "file": "models/han-market.glb",
+      "actors": ["props/structures/han/market_props.xml", "structures/han/market.xml"],
+      "triangles": 4995,
+      "height": 0.5196512359491957
+    },
+    "desert-house-0": {
+      "file": "models/desert-house-0.glb",
+      "actors": ["structures/ptolemies/house.xml"],
+      "triangles": 1182,
+      "height": 0.8912663709053515
+    },
+    "desert-house-1": {
+      "file": "models/desert-house-1.glb",
+      "actors": ["structures/ptolemies/house.xml"],
+      "triangles": 1799,
+      "height": 1.0730859371324468
+    },
+    "desert-house-2": {
+      "file": "models/desert-house-2.glb",
+      "actors": ["structures/ptolemies/house.xml"],
+      "triangles": 1179,
+      "height": 0.9222643690833405
+    },
+    "desert-center": {
+      "file": "models/desert-center.glb",
+      "actors": [
+        "props/structures/ptolemies/civic_centre_paintings.xml",
+        "props/structures/ptolemies/civic_centre_statue_female.xml",
+        "props/structures/ptolemies/civic_centre_statue_male.xml",
+        "props/structures/ptolemies/civic_centre_statue_sphynx.xml",
+        "structures/ptolemies/civic_centre.xml"
+      ],
+      "triangles": 11460,
+      "height": 0.9591501778061458
+    },
+    "desert-temple": {
+      "file": "models/desert-temple.glb",
+      "actors": [
+        "props/structures/ptolemies/temple_paintings.xml",
+        "props/structures/ptolemies/temple_statue.xml",
+        "structures/ptolemies/temple.xml"
+      ],
+      "triangles": 12487,
+      "height": 0.8918843797466238
+    },
+    "desert-market": {
+      "file": "models/desert-market.glb",
+      "actors": [
+        "props/structures/ptolemies/market_cloth_big.xml",
+        "props/structures/ptolemies/market_cloth_big2.xml",
+        "props/structures/ptolemies/market_cloth_small.xml",
+        "props/structures/ptolemies/market_fountain.xml",
+        "props/structures/ptolemies/market_plants.xml",
+        "props/structures/ptolemies/market_waterplane.xml",
+        "structures/ptolemies/market.xml"
+      ],
+      "triangles": 8766,
+      "height": 0.6096014482833069
+    },
+    "roman-wall_long": {
+      "file": "models/roman-wall_long.glb",
+      "actors": ["structures/romans/wall_long.xml"],
+      "triangles": 1261,
+      "height": 0.5606003927327029
+    },
+    "han-wall_long": {
+      "file": "models/han-wall_long.glb",
+      "actors": ["structures/han/wall_long.xml"],
+      "triangles": 1420,
+      "height": 0.42682654811110265
+    },
+    "roman-wall_tower": {
+      "file": "models/roman-wall_tower.glb",
+      "actors": ["structures/romans/wall_tower.xml"],
+      "triangles": 876,
+      "height": 3.1717544055901494
+    },
+    "han-wall_tower": {
+      "file": "models/han-wall_tower.glb",
+      "actors": ["structures/han/wall_tower.xml"],
+      "triangles": 1702,
+      "height": 2.5801117515622023
+    },
+    "roman-wall_gate": {
+      "file": "models/roman-wall_gate.glb",
+      "actors": ["structures/romans/wall_gate.xml"],
+      "triangles": 1538,
+      "height": 0.6059286048436432
+    },
+    "han-wall_gate": {
+      "file": "models/han-wall_gate.glb",
+      "actors": [
+        "props/structures/han/wall_gate_gutters.xml",
+        "props/structures/han/wall_gate_struct.xml",
+        "structures/han/wall_gate.xml"
+      ],
+      "triangles": 9316,
+      "height": 0.8117407498108108
+    },
+    "roman-amphitheater": {
+      "file": "models/roman-amphitheater.glb",
+      "actors": ["structures/romans/amphitheater_pompeii.xml"],
+      "triangles": 12898,
+      "height": 0.27626859106130536
+    },
+    "han-pagoda": {
+      "file": "models/han-pagoda.glb",
+      "actors": ["structures/han/pagoda.xml"],
+      "triangles": 954,
+      "height": 2.386983996489893
+    },
+    "pine-0": {
+      "file": "models/pine-0.glb",
+      "actors": ["flora/trees/pine.xml"],
+      "triangles": 80,
+      "height": 1.4091875324401653
+    },
+    "pine-1": {
+      "file": "models/pine-1.glb",
+      "actors": ["flora/trees/pine.xml"],
+      "triangles": 75,
+      "height": 1.7352241041484882
+    },
+    "oak-0": {
+      "file": "models/oak-0.glb",
+      "actors": ["flora/trees/oak.xml"],
+      "triangles": 436,
+      "height": 0.9014549443759703
+    },
+    "oak-1": {
+      "file": "models/oak-1.glb",
+      "actors": ["flora/trees/oak.xml"],
+      "triangles": 350,
+      "height": 0.7193342234017364
+    },
+    "palm": {
+      "file": "models/palm.glb",
+      "actors": ["flora/trees/palm_cretan_date.xml"],
+      "triangles": 988,
+      "height": 2.469654689894122
+    },
+    "rock-1": {
+      "file": "models/rock-1.glb",
+      "actors": ["geology/stone_granite_greek_peak.xml"],
+      "triangles": 67,
+      "height": 0.34875719120762844
+    },
+    "rock-2": {
+      "file": "models/rock-2.glb",
+      "actors": ["geology/stone_mediterranean_greek_furrowed_cliff.xml"],
+      "triangles": 848,
+      "height": 1.0878712147167091
+    },
+    "rock-3": {
+      "file": "models/rock-3.glb",
+      "actors": ["geology/stone_desert_set_new_a.xml"],
+      "triangles": 544,
+      "height": 0.8969021723657806
+    },
+    "wheat": {
+      "file": "models/wheat.glb",
+      "actors": ["props/flora/farming_wheat_harvest_a.xml"],
+      "triangles": 8,
+      "height": 0.7663306827568228
+    },
+    "grass": {
+      "file": "models/grass.glb",
+      "actors": ["props/flora/grass_field_lush_short.xml"],
+      "triangles": 8,
+      "height": 0.4887531698392978
+    },
+    "soldier": {
+      "file": "models/soldier.glb",
+      "actors": ["campaigns/units/mace_soldier.xml"],
+      "triangles": 1108,
+      "height": 1.8397962584947594
+    },
+    "commander": {
+      "file": "models/commander.glb",
+      "actors": ["campaigns/units/mace_alexander.xml"],
+      "triangles": 1180,
+      "height": 1.7913518537497584
+    },
+    "galley": {
+      "file": "models/galley.glb",
+      "actors": ["structures/romans/bireme.xml"],
+      "triangles": 6701,
+      "height": 0.27870566957115184
+    }
+  },
+  "terrain": {
+    "grass": "textures/terrain__types__aegean_anatolia__grass_dirt_01.webp",
+    "grass-normal": "textures/terrain__types__aegean_anatolia__grass_dirt_01_norm.webp",
+    "dry-grass": "textures/terrain__types__aegean_anatolia__grass_dirt_03.webp",
+    "dirt": "textures/terrain__types__aegean_anatolia__dirt_01.webp",
+    "sand": "textures/terrain__types__aegean_anatolia__sand_01.webp",
+    "cliff": "textures/terrain__types__aegean_anatolia__cliff_01.webp",
+    "cliff-normal": "textures/terrain__types__aegean_anatolia__cliff_01_norm.webp",
+    "water-normal": "textures/animated__water__clap__normal0001.webp"
+  },
+  "sources": [
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/house.xml",
+      "sha256": "bfae688a756bb13000c9e2fa0fe588b0aabb94990ea4175dd963a973b94e192a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/roman_house_a.dae",
+      "sha256": "7c2b0d0a461535e0802d2a07395afb4546515ef4d3ccc3eab18d55a0993bc165"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_struct_2.png",
+      "sha256": "7ebc61edaa4e4febb00c769f825e8cb833cce2c6f83eef0528f64982b9dd8825"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_struct_2_norm.png",
+      "sha256": "40408f41f39a030faccba786e01e00c7da89f74db8095cda7902f7b86840bc02"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_house_a.png",
+      "sha256": "11600c6abd73cdf8144ea492aaacba01200e951d392be03d677b1d83ebe90caf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/roman_house_b.dae",
+      "sha256": "828e2e63b9686a601b3641be10f26e3b099ced5b8dc8d453ab94d41270f22b39"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_house_b.png",
+      "sha256": "f6326e81ef62e76c2e95e93c29ad7fa82b1b7c2320a888942fcc08d992aa8463"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/roman_house_c.dae",
+      "sha256": "4825c81a245ddae5637f3b2dee78f7749e27a48d2efa244bc95af075ddabcd1a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_house_c.png",
+      "sha256": "c97eea81a065edc388d695c5cbf4e015661b5095fee345a8cd6a919cd67d0e00"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/roman_house_d.dae",
+      "sha256": "427f9512af696afaae0721374a86ceb0e1432602013cb3dde818bfcd2791c163"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_house_d.png",
+      "sha256": "5117aba087c68fd815fe8028c2fd23e2f346ad41c0d513981714462ff6048bdc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/civic_centre.xml",
+      "sha256": "383af18d6ae68f11c638927df01053e59a68509da4b9098c779173ae80e7d627"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/roman_cc.dae",
+      "sha256": "8adb433dd88ad8379f7204fe1cb37fbef1b62c3adde6785b5f826044f2e2d7b8"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_struct.png",
+      "sha256": "9700e6298865a4c464cc908e32d3fb46c1f28efd22c0cbaefa028e75908ab51a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_struct_norm.png",
+      "sha256": "1abbdc198d206863eda6b85bccb5f58501e605bea6b807e3fc02f0ccd46ef619"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_civic_center.png",
+      "sha256": "da0dece922e16fe97dffe0784c659ce1dcb5b76c11f1b567230e5f2536a61281"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/rome_cc_trans.xml",
+      "sha256": "6a7423d30be9469810340c9b13e4dd2cd94972c2465671313f7434f0248b6c47"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/roman_cc_transp.dae",
+      "sha256": "7c2f1f5e3e1c2b8ec736a475fa2b895726b894741f7b0a053e552b60c2339b15"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/rome_cc_columns.xml",
+      "sha256": "c4cfd899967b89f9e5db031ba5e76c2f887d8eb7b17fd85931a0683f282655ce"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/roman_cc_columns.dae",
+      "sha256": "2343047ba105409e6d1fca50fbb29c22fa5b67ee55cf04407b7c1800e02d22f9"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/rome_cc_statues.xml",
+      "sha256": "96037254bc1b4848f1e185f7619fe1989be73c18db7cea0e561268f58e518926"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/rome_cc_statues.dae",
+      "sha256": "6807911300d89abf83510eb3c9d440503aa2c611aec68f6de12d33cb5bf1547a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/rome_cc_statues.png",
+      "sha256": "c86a6b823bb3d5598e183f5efc7584eb70b6b557bafd1b156c1d7c441a8b8620"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/temple.xml",
+      "sha256": "5a1f0d498acd5ae491453e275073b305a6a562d6fbf0c94615684ad04c63a1ee"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_hc1.dae",
+      "sha256": "6386979be4207f22fee226c8f0c82120806c09775597070d948c3255c35ee3a2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_temple.png",
+      "sha256": "8689afa834c3030d72057cfe74075b302229daea74bfcf0f22472f8f8b9bf025"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/market.xml",
+      "sha256": "0b166249ba85826df16a753fb38596ae12b16c7333d1ead0142c147123a6a21a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_market_struct1.dae",
+      "sha256": "08b6df44f6034dd537514126c208cda90c31a432fade817a900e03c92c3dd322"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_market_struct1.png",
+      "sha256": "3b62f785133e41dfd9666929c009bc74150c98c41f2b68f2f0bc17d69a3bd9e4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/market_nature.xml",
+      "sha256": "bbb170b88f3acfa9d0ef471d526c56a855c3f26b63f8195d922023abfbad9393"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/rome_market_nature.dae",
+      "sha256": "54b88a1a6864e5d66c365794a6aa5d4b538faee1a1dd251caa55fb45060d2af8"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/structs_nature.png",
+      "sha256": "4dff8a42a6224215fe2556a32663c6a73c8cce14d6855f2bcb4e73b9d472b43a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/market_struct2.xml",
+      "sha256": "3e03a08b4e6b1ca8a277f21f83069f77e2085dc19b024723eee45e5ccbb43da2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_market_struct2.dae",
+      "sha256": "3a8c47c1bf83b6ba870719831fd3c636e75399ff3d2e67bebccc9ff084f03379"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_market_struct2.png",
+      "sha256": "cbe11070aee18d1828e558a425c034545cba6553054cd5a8017fd053987ec43a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/market_struct1_trans.xml",
+      "sha256": "ca4d277cae057b67dafd8558af1cc4f9dc018c9c0b8dcf3d59522e19eb732f50"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_market_struct1_tran.dae",
+      "sha256": "36ca582f8b8948618cfa79fcdffbed2f79dffccccca1cf7972daca813121cf1d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_market_struct1_trans.png",
+      "sha256": "0b9ecc4b5be19cbb6aedfa9ae31eab06c276d3cea9d13983bfc57877108877cd"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/house.xml",
+      "sha256": "0941c3fcf5df703186c5c34d2e0c8ae6899f9024a248621e63115089bdd2f4e4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_house_a.dae",
+      "sha256": "15b31caf4cb4415c7bd7a285e497a526a297b4f23064de0bd25f7f22e8119e4c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_struct_02.png",
+      "sha256": "ea99d9f7752559732d9a45ceda8eaf170d9cc795dee2ffcb4567f4f378506c76"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_struct_02_norm.png",
+      "sha256": "6ddaaa6c84bd99864b437e162f391ea3163c758881d7a27741c6575382b2e81a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_house_a.png",
+      "sha256": "ece0d8a4066ebf6b0b450ae4fc5bea8db1fcc71b261b77cbb71b29d4e294ba40"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_house_b.dae",
+      "sha256": "56385f890526cb915dbb2368b8d89bbe5a38bce4663a5834d9b62f8d7c1c7eb8"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_house_b.png",
+      "sha256": "2fe57f0ceb3294fd1b8d33c2c9b700c237d0eba56b031da3ff9e9560675d7025"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_house_c.dae",
+      "sha256": "51b7de5a2d071d0be609ef219f8b05fad14135567edb1e98b33948c4ddd48b58"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_house_c.png",
+      "sha256": "660477f0ac9cd470425f2c64396b505bf3a6d212137e8bb680aa3084a25f80f7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_house_d.dae",
+      "sha256": "04a504446697c50b47d54155bd56bd927025b3fdab028572eda4f543e0fa7ac7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_house_d.png",
+      "sha256": "44e006e26c96e02d5f89b833a8721a4aa8ca4ef6104a55d2b288b5c59dc76ea7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/civil_centre.xml",
+      "sha256": "cef40ba905374316f67647787e69eab3482ee47fcd5e0fae3fd612cb178cbc59"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_civic_center_no_towers.dae",
+      "sha256": "48090f609cce5e2454c6f0b93530dcd8c4fde088091c9ad57af26b8c483f7cd1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_civic_center_no_towers.png",
+      "sha256": "fdf1f8626836670e58d8584b09ed769bc5b5fcd536340850651d35a0e05855f3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/civic_center_leaves.xml",
+      "sha256": "697f0890d5e600259a6d92aa6e62a2890cb084917a874e2cef91b21b0da91c6b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_civic_center_leaves.dae",
+      "sha256": "2f896b1f8ad2578e3fdc24004405c55b26474e7fb6a8bcab5090b29b84b735ab"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/tree_carob_b.dds",
+      "sha256": "95d4a8414bd2a417d8c1a35909fa1e78d13c2cd993a9a9e20a8e91258a45a899"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/civic_center_trunks.xml",
+      "sha256": "4d7861631e5a1448fccf7fc9124bd1fafb7c83cb85ca760b7158c62f0387879f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_civic_center_trunks.dae",
+      "sha256": "e9db5813c05ef3a123ab1509c0590695b77090956aaf7710293a0df52d8bbd8c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/log_b.dds",
+      "sha256": "8c5151cfb68cc9aba3b2dc67c80e8d7723ee1cd3ae6d88f791be4429bf23c49e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/civic_center_nature.xml",
+      "sha256": "8bf81f43ee5ed81289416e71cdc8b074e77e6d7ea4bf632bb3e3c495da2d6f3e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_civic_center_nature.dae",
+      "sha256": "4ff2dc6485397b8c65eb57ec73189677f661c9cb68ebe4564f83bbbd0e7711f4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/structs_nature_norm.png",
+      "sha256": "ce8c3f8a844270df4bfc85847063b4c43b6caf84556f582eaeb33cd1b4fb011a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/civic_center_bixie.xml",
+      "sha256": "cee0f80a617b77af5f293f454645365375bacda17f2b86ad8d9647c78dd9ca5b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_civic_center_bixie.dae",
+      "sha256": "533c4fd82bfe58737810f178de2a4a2b059e288ff8e110fa56da7241c215963e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_bixie.png",
+      "sha256": "a3e2f3895a9223c672d417cac3a2d8796be241d8c47b4b5526fe002365e824b5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_bixie_norm.png",
+      "sha256": "1ee95aeb13e9a18867bb354f11110cb94e4efdea03f317588507e13c620cb6db"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_bixie.png",
+      "sha256": "f60d8c80dc06a01e3886f4d0b2ce03f1b21f2cac5711b504bc263ff885c505b0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/temple.xml",
+      "sha256": "eb74af3ebac4ef90b85194d830afa8f63e4dd233680fa241a65b5541829c3d36"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_temple.dae",
+      "sha256": "0b564c611ce6cfee35787125807bc4eb7564c233cc697a64743a0ba53e7756e5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_temple.png",
+      "sha256": "a365554c6a482c11c8fd481fae52cde5dbe2cbc5a4065129df9c9d0cfba0e991"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/market.xml",
+      "sha256": "a99c24eb79793fdde9dea74251b98d0e5e9cc125a773fa9fdb7baaeda53766d3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_market.dae",
+      "sha256": "f7e3bc368f0b8fb5f380634f6c019c2aeed5fd869eee74b3d72c29b47ea1caad"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_market.png",
+      "sha256": "7b6859150db1accff20371f3d0e0523a0f38569ecf33065f34b368eb6e1877ac"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/market_props.xml",
+      "sha256": "4e84b41428b9fca446b908d41cb8b6c78236c6cf09c064b2cb5f7ea570365f14"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/structural/han_market_props.dae",
+      "sha256": "4af4ad8f8678fbf91f90fd8b842d7d18f27f43d2d221becd5edf96336a3a3ee4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_struct.png",
+      "sha256": "d17a50ac8530a5af8dcc9c30a911b6f671c6f2852bcda748ef1b15fc57338ecf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_struct_norm.png",
+      "sha256": "48416917a0a380906fa6aae5a8922c5e8385f2f56081e178edffc0dac7c75a0b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_market_props.png",
+      "sha256": "254486e533b1168016334cd4d073794e62a11b07ac20d9837bbc8669aa5fcb03"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/ptolemies/house.xml",
+      "sha256": "54edc0279ccc5971685b22da1d9fba67c534a5067811d5c9de02087fc6f0a9db"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/ptol_house_01.dae",
+      "sha256": "2c1bdb28eab94a5d68e10c08d0bb22f09a1e826749d7716278bbfbabbeec7ab3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_struct.png",
+      "sha256": "5381a9f592e156f4caecf5071e85497d16f9593d86ac10ca8b96fbde1467ab54"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_struct_norm.png",
+      "sha256": "f8a330f3001272ddbb00a6e21af23df0d25505413faa7d29789f5f1d2398cafa"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/ptol_house_01.png",
+      "sha256": "6538c2063a0ce52a3c2cb5d78d8296e19cf7c467989aaa7165cd3ef8052c4c1e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/ptol_house_02.dae",
+      "sha256": "5c1d05cb4fa753006e3807a7c477c1b1d3a0330ce5838af54e65556dc6862448"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/ptol_house_02.png",
+      "sha256": "65b2defa08f6f56a5e01b3cb0db5be3cc8718658afe8f072698b05002f80cee5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/ptol_house_03.dae",
+      "sha256": "b0d5edf78d8181e805db884401f087867bc5a7ab43910052ebc65e49274997b1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/ptol_house_03.png",
+      "sha256": "248795d7e623e559be7fdc60ce5f50b04d533678732efe8bfe23efac706f8ed5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/ptolemies/civic_centre.xml",
+      "sha256": "c2f112a4db957752fcec4392dfdb03156e81e0d5a40cef54bf3e5fbf752fec73"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/ptol_civic_centre.dae",
+      "sha256": "b1661c0cf466c2d6a236241c187f78d07922ab8993dcefdc92da67110e351284"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/ptol_civic_centre.png",
+      "sha256": "ad2d4ac9fba8b3a3f947497fb1710d4801306b28f999b2340caef8ba451ff6b9"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/civic_centre_paintings.xml",
+      "sha256": "a5e3690414837c41412bed80864913ccd1eb37a6b84b5bbc4db8ce27ab47999c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_civic_centre_paintings.dae",
+      "sha256": "8212f70a5e52311eddc372666cdba122b3e1b095858ce6294adac157f935f570"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_paintings.png",
+      "sha256": "4416ff1f9dbd140fa116992b0f39e9f9f50edef9f864816b62b53d94c779f610"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_paintings_norm.png",
+      "sha256": "8fbef60277b47c7381d178f8b8a9e6c9b7ba66850c00113d1dcfb9119b94a57f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/civic_centre_statue_male.xml",
+      "sha256": "769837ecb455a0ad80cddccbd4d964baa466dbb3cc510bba2be5e1d9d4171de2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_civic_centre_statue_male.dae",
+      "sha256": "18e1e84290150e46fefab038c60f0faa05cbfaaf2cc480c7779a3d02b8bb9af0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_statues_male.png",
+      "sha256": "d269f2380254f0f7446a90a725a09881d2a2e91992da8b52ded51ef8959afa05"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_statues_male_norm.png",
+      "sha256": "2e806f31c869b5c80a5432717ea814345ad363bcda1e79e7b0f3332c9a4f5fa0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/civic_centre_statue_female.xml",
+      "sha256": "e8ad01e2bafd0e0414d798e60cb2769ef02d7f95f575486de97f5561999257ea"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_civic_centre_statue_female.dae",
+      "sha256": "1274c0323a5429136d716b9912d62169d644c16d369c7a0fa00b1db19b0ec846"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_statues_female.png",
+      "sha256": "82abe96a9b2e6e2ece88921bc708136610f863f85f08b380ec96b88e4573b0ec"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_statues_female_norm.png",
+      "sha256": "0955baf7c61d5ebd9ad77dfb0529fde7c4944136be72025a21c80b0624671fbe"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/civic_centre_statue_sphynx.xml",
+      "sha256": "e2ffdba5142bbc716ce40dce490d257a2cc1d74124eabdde02fdfd8f0aea51b6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_civic_centre_sphynx.dae",
+      "sha256": "2b373a2aea164cc0be5dc3a33c81d84f65500a22e6d556a485bca46ce5584260"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ptol_statues_sphynx.png",
+      "sha256": "6dac8c4fcc71d06f08380044a6ce8556bfbb4631ddd7b368e13c10b578af76e3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/ptolemies/temple.xml",
+      "sha256": "054304a0b4d1d18af5b5b1e1eabb06fc9bb831c2295c782c7d4a48ae86728004"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/ptol_temple.dae",
+      "sha256": "5a1fb826da88facd8213e3b97c8706b91000e869927b45169b5e535adfdf588d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/ptol_temple.png",
+      "sha256": "dc100509fa86762020a2bb61ac2bfc7d62f61890659ceee3e03f6dba4eb3cbb7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/temple_paintings.xml",
+      "sha256": "33608ecd1efc7feba38c4cfc3443aeff39a76991859241b0ca1cf3e833a97a01"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_temple_paintings.dae",
+      "sha256": "2e0d64e88b763c2d1f37c5d1d934df9202154545d7f700899635a17ebba2283e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/temple_statue.xml",
+      "sha256": "045d85ed265d19b6fee5255fa9649e360946007102564ba7b5c857b03dd0a3a5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_temple_statue.dae",
+      "sha256": "9f82204041fb2104c8a71ced93793f07be8168d0d2815f229e94b483cac40483"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/ptolemies/market.xml",
+      "sha256": "5bd750bb8aa4d787deedd648a4d366c8e67e80014d81a8df0320be4cf4708bc5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/ptol_market.dae",
+      "sha256": "7919d1068c42fcc30a3e1036d2fdc0062a5cf4d3cc5fa62853f1151d3ca706e7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/ptol_market.png",
+      "sha256": "1996fcac9b23af1ace9f08b97b1ef884d668b35d118bcd2ef37dbb31400a8475"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/market_cloth_big.xml",
+      "sha256": "6254ddf82999b6c96a77f2cca790f0fc09061981c73c8673522ec53cb350b123"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_market_cloth_big.dae",
+      "sha256": "ba5d4e9edc2684ff38e5db994b9a92f94cf0cde2a0b57b35f3849220a1fd0c2f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/stall_big_cloth.png",
+      "sha256": "f6f798d49e65fb98f4cd0949d90cb3ee43bc1517099c437b568f63c88750e6d1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/stall_big_cloth_norm.png",
+      "sha256": "6014133cfcbcd09c32fe162f736f69e30b703f34620dc3cd3c3fccf33b3b5428"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/market_waterplane.xml",
+      "sha256": "39a8cabfd4df95711928b24a349f2a5d3fcbf1b5655c0f04d9cf38e825b8421c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_market_waterplane.dae",
+      "sha256": "1d646ab385660f5cdee09d7ce4090994c08a0965de5885f4598c150035f44a67"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/gardens_turf.png",
+      "sha256": "c017c4d3ec89f9038eafbad9f26e2672fe0b8e6a060da9e97ec4e53991e9930a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/market_fountain.xml",
+      "sha256": "dadfc11e82305c137422ce3f0e4318a0fc1890611a36623353c2e1bb332d4cbd"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_market_fountain.dae",
+      "sha256": "2a5de07dbb4b977a06aafab64803b1828c7dd1c592fbe2d91c6e9a82aa65d85f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/temp/waterfall.png",
+      "sha256": "bc8e5bf3f11f103fd97ff1019040212961174d5611392b7d3cad2d0adf3bdcfc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/market_cloth_big2.xml",
+      "sha256": "4228cd6d711dd8ad79a546c293d531a354bb3cb56d77c65f36c56393112e43ba"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_market_cloth_big2.dae",
+      "sha256": "deb55d8575ee61ce79bb16769314ef839f5924cc5155e7011682452782f7e57b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/market_cloth_small.xml",
+      "sha256": "5e67324fa42a3cbde26b9d7b0176c091d60c25f092c5fa052d786b7c0e91a70d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_market_cloth_small.dae",
+      "sha256": "dc168744df5a37abd00540c2a5d93ec90f693b636c4900339dc5f77ad32c8a72"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/stall_small_a_cloth.png",
+      "sha256": "107423e7290296ab8df45a1a746632b59543cce4623f73037f2f6a73719761ed"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/stall_small_a_cloth_norm.png",
+      "sha256": "eae5565b08586801e62759b88eb9ef35882d7b07d44b7fea7bd0cdc1600b38cf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/ptolemies/market_plants.xml",
+      "sha256": "825c392f853dfb2d245cbceeb274e4ebc7e65654303264464a8b505ec31519c4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ptol_market_nature.dae",
+      "sha256": "4709a4642b316bba127942af08182edcb34134e44c21c39676502b4163ec233a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/wall_long.xml",
+      "sha256": "51738d6265a9e58db5f01823d76294d98909acbe2a0e7221a2b4d57a3ae7e6e7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_wall_long.dae",
+      "sha256": "0d3fd81ca977da6ca7d038f1aefc0e7d2e05b1aacdd03e4738d61ccba79859ee"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_wall_long.png",
+      "sha256": "088d8d1a15b617914652b45cbe47e72f5960541b55badc68dd2cc6129da6c693"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/wall_long.xml",
+      "sha256": "ece40fca901588c3cd9c9321576ee6bc1704cf207f3f2338474e7a71e85ddf8b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_wall_long.dae",
+      "sha256": "e5ade24c4c892ef1dabfb7568f60d7d38bdf21e4546647a77d59c106823b11b2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_wall_long.png",
+      "sha256": "e500473e944bf282752d4d41241f9f9954f92d3fc2c753c4bcd38f48145462df"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/wall_tower.xml",
+      "sha256": "495eccec4ee8188218c7280946f3f2ba1f35f72d8bdac1a6d058c438e58ebb0a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_wall_tower.dae",
+      "sha256": "8a5ee004780cfaf8355fde45a981556b28a5cdbea00b72e5cdb3556c9a8fed7c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/wall_tower.xml",
+      "sha256": "4504ab0ee5bde13f2075c3b0ff6c4e313d524cf68ec60c63233b7634ef3e0d55"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_wall_tower.dae",
+      "sha256": "643278b035b1eec0ce867cb3c2a3d6593cff1228735ff1af20f1080e7c133cad"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_wall_tower.png",
+      "sha256": "114f182cafa007928f8506c34329eef0adaa68c0f8ed5d7157f1cbf3ab6a2421"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/wall_gate.xml",
+      "sha256": "fb36f4ffbb24f72b249f3858bcfa6df4706aac4f0243fac69c589217adf495c2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_wall_gate.dae",
+      "sha256": "1fc1cdbf4c99ac40977f54447c9c6e1bb972b86daf73e07e7a3b75e9310ee683"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/wall_gate.xml",
+      "sha256": "9cac9f765b80798d7312b0faff124ff10ba0db4412a234eca5a4f87c5e91c9db"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_wall_gate.dae",
+      "sha256": "6ac5eec45ef6d3b6d5d06257ec92a0d981b297874cee365ec18c87a4c6425a03"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/wall_gate_gutters.xml",
+      "sha256": "bd4b9fb77231880ae2b74251a5693c0b2a0590c2ba992d59c72f37cd12042c77"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_wall_gate_gutters.dae",
+      "sha256": "d018a8eed07d4492d8996f5bf2dfd5537bbc17a23b6109e77db4541a410192cf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/han_wall_gutter.png",
+      "sha256": "a6ef47dd957741799e362076bcba9d7c428a82f5aba24e2466d8080b9e8b5d35"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/han/wall_gate_struct.xml",
+      "sha256": "f74fcc3c76db11cb913fe737895e905b4879c53db8aab670ecf55b91e6174990"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_wall_gate_struct.dae",
+      "sha256": "723b3cca9098117e820140c5f698160e3d2ef66ddbb1daae0d89d75d1badf894"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_wall_gate.png",
+      "sha256": "502b711cd3b0dd6c5b0d8c14be8d73078ff0797d760a35f7f80be55929e0c349"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/amphitheater_pompeii.xml",
+      "sha256": "3c022191ab2b9acf167ddebc98afc0d497bbfa24b1efa9dc19468ef994a724fe"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_amphitheater_pompeii.dae",
+      "sha256": "606ed4f25daba3bbf065dc0c46c8d15442dd53971ba58ec1b4d28d7fdbfe7266"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_amphitheater_pompeii_AO.png",
+      "sha256": "305e3431293ba9bfe0572f7d4af45cf71f2bd43588b578bac494f142cfb40548"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/han/pagoda.xml",
+      "sha256": "99929fd8f47de929767c6a8fa836ccb3a06de6fc6b84feb3a1eb6dd97cf4556a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/han_pagoda.dae",
+      "sha256": "bc06bea65978d013f285e82425d6e593f5af2a03d098788707ae54b97b272185"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/han_pagoda.png",
+      "sha256": "d17bbae9e922e62a651563bec354d27abc881cba6658dc76f5e04c170f525784"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/flora/trees/pine.xml",
+      "sha256": "1691e5c27d0ee2b8cfc7ce7095b891a1d0bcad99af8170887c8adf16963a3fdc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/tree_pine_02.dae",
+      "sha256": "e6899aecb72cb52d424226907cf2e1836a1898409284f9ab06aaa367063f8c90"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/pine.dds",
+      "sha256": "6f6700d20b6d7e69ddab2231b1d078f78128485a6b56a150431a91627c6cbc9a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/tree_pine_03.dae",
+      "sha256": "b7ef1375ec1ac9f488b7d06dcafc7a1991abd4c84a13aacf473170e380e3c094"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/flora/trees/oak.xml",
+      "sha256": "a768c65fbb0084b81681cdd8c43cb05d6573de59e89e75e06d61d97884ec02d3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/oak_tree_a.dae",
+      "sha256": "504d88a37bd2ad8a12a73e379d2d53f566772e40d5c2c8c59c4df24b53acd5d6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/oak_tree_a.png",
+      "sha256": "9eec586f13dbef7eb3e26cc1e14ee7bcf02b3a11b07756c5a63096c8c703f453"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/oak_tree_b.dae",
+      "sha256": "397cd6b3f7d741e36f90d845aa8ecdfb3676ddec5f0385e0aab2d4a6c0bd8635"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/flora/trees/palm_cretan_date.xml",
+      "sha256": "b0319f544b9a66d17394d6a4b0af32aa458d2cb9c1f9a0123f40a4d64412b9c2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/tree_cretan_date_palm_01.dae",
+      "sha256": "9950b579ecdbc1cdcee3146f463f483f1261dcffa6c3345b065de457552bdc4c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/tree_palm_senegal_a.dds",
+      "sha256": "6a75a976efd66bb9bbac360c03de2423c9dc90ead3e438643ed2f8fac8bb9256"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/tree_palm_senegal_norm.png",
+      "sha256": "ed2a6b44641def7b5ec04ba49ce95e8279b43935c4a0f5a82bbc9df150255a15"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/geology/stone_granite_greek_peak.xml",
+      "sha256": "85426aefa1329854e5decb3062ce5d0f95b71d488a81049a5d13e1c7470d68c0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/stone_granite_peak_a.dae",
+      "sha256": "f6107787e22246208fead34ab57ba37aefd307e354c4fddbf9450efaa6544c30"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stone_aegean_01.png",
+      "sha256": "b0977e4e924cc89afa3574946f192576fac9b7bde29bca7f58f12e8acfa30f37"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stone_sahara_02_norm.png",
+      "sha256": "f6f1f18aee807f9ae974b05e8c4166b294a040a4393f743ff70721c7a07b8794"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/geology/stone_mediterranean_greek_furrowed_cliff.xml",
+      "sha256": "03ea7704f221d86fdb423f42b16a8cea890f1ac80a06bd0ce65c0e7dd5b7e11d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/stone_cliff_furrowed_1.dae",
+      "sha256": "968e3647feb8a6882cfb63c914d54317b5c93be557ceaf5b2fa5395edb9e2c7c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stonequarry_mediterranean_greek.png",
+      "sha256": "45a45a300cd4d1a65c3b08085b8b4a835cc89832878328f052f8af1368b21521"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stone_furrowed_norm.png",
+      "sha256": "8c01f94de869c663ebdeffb166634af9c04165a330e2095254f2029939091d89"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stone_cliff_furrowed_1_AO.png",
+      "sha256": "a94f7abeb9c82c73e6d0f3d8ce637f79b7d0fa436b32417c88d161caebfb5245"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/geology/stone_desert_set_new_a.xml",
+      "sha256": "621f1b04cde3c0d00e71cd0297ced0dfe5a3bffb895f20f6a15021e7ff6ec164"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/rock-set-desert-01.dae",
+      "sha256": "6d551a1cee4cea91b1e4cd5d472d18c17958b75b364a3be50b523806e7823888"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stonequarry_desert.png",
+      "sha256": "fabcf3d63a6d0df32a6e36fecbe622f254e4e28527bb5f3858c2d29d6104a996"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/flora/farming_wheat_harvest_a.xml",
+      "sha256": "e8582b1923f59c41bb55f23b65dfb5dd2eb7128147e85531992fbaf2d20da7b5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/cross_large_short.dae",
+      "sha256": "dc2126ce0919ea8a823c0ef599ac01d4fbc085bc59220e6a56bb72b47b5a41a5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/farming_wheat_harvest_a.png",
+      "sha256": "3abe3c9fc88aa24c7470638ed84d9b0b34be0f139f278accdd87ddf42d10cc88"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/flora/grass_field_lush_short.xml",
+      "sha256": "a6f4d69ad010afe75d56947c2edcd81c4cd46de15e1bcd5618a0f2f2d428baac"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/gaia/wrld_fol_grasscluster_a_1.dae",
+      "sha256": "3a69d55c93367625e57302b6f199ed91d1e0f0be52a81bcd4be844cc726a732f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/grass_field_lush_short.dds",
+      "sha256": "6ea7dcd24d357f23780db64dfab5373d2b7c0c61ca54343dc0bb557afca7cd5a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/campaigns/units/mace_soldier.xml",
+      "sha256": "1ae87670bd1cc2ab50a1e7b549bf451ef8c78fd3369f794801337b78a0c63c42"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/campaigns/mace_soldier.dae",
+      "sha256": "230a2e038b1508607393342d839365ff68cc34a3f8a15ff39ea52815a4dbdbf5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/campaigns/units/mace_soldier.png",
+      "sha256": "b1dc789f1b9c5108bb94a0254df8221786c21ab15345c5077406af60c1389b84"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/campaigns/units/mace_alexander.xml",
+      "sha256": "6b1d2c4688fe5742e9d3ebce2b6a86a835200ec85626a792cf7ab804a89af924"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/campaigns/alexander.dae",
+      "sha256": "f7e3b159c732a0fa19c8f370ab3f5762ca7c9c6e2fb3bfaf23cc25cc2072eb3e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/campaigns/units/mace_alexander.png",
+      "sha256": "95e2fb21c29c626da325405ea970f2c28fa70475a1f5f6bf801532f38e394b3c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/bireme.xml",
+      "sha256": "b26f3014d55301f876a4522b22e74ddf1541251dfd4a22bec17ac8f624520fab"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_ship_bireme.dae",
+      "sha256": "4373ac7465db7f0614950c856c6a5eb2340d7fce86583dee00e0c5fb12cc18fb"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_bireme.png",
+      "sha256": "bf33cf4921fe2369249ccef5713334b29c52f1e8eae3b2adde74aff86ee7619d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_bireme_norm.png",
+      "sha256": "c025378d6bf8dc5270dd471e32e1fda39ad9abeaeb7ca2d85432c4766d849208"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_bireme.png",
+      "sha256": "2e3443bc4365d6fd1f9af3adcd1ec2f0d725bf21229e8ce8d592e62c8e2cd6db"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/grass_dirt_01.png",
+      "sha256": "6fd33ab9c71457c0479d05ec62192a97149e1aebae50d3b2f8fe166d8ccd875b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/grass_dirt_01_norm.png",
+      "sha256": "616fbb80a74572c71d7c749786fd1dde3fc70b29d8eb1dbe29b5ef3e7327ec09"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/grass_dirt_03.png",
+      "sha256": "5294ee4812c3ca0a0a2d694076128c30d722cf7befe9759dab18043db82d1b35"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/dirt_01.png",
+      "sha256": "6057c77dc77f3ddb73280407be8c1fcdc6894e4701895a5cd42dd1bf432fb1d4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/sand_01.png",
+      "sha256": "13e53b0dde5dd5a9b0e6247dd64b6dab8350ebb4a22182eeb0ed62a458db3686"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/cliff_01.png",
+      "sha256": "eefb8663b15659828d17f2393275967ef627939077a69b182d85046cdbacd303"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/cliff_01_norm.png",
+      "sha256": "b2dbb22fc82904bebd411ca0dcedda25fe40c49fa8393df9cedb15d49e3f923c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/animated/water/clap/normal0001.png",
+      "sha256": "338338e65d25978035e077cd2011100fbeb4f69193097abc2d1a0b2e85ae372f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/LICENSE.txt",
+      "sha256": "ef98babd771c206032e005f3d440a1e610df409d9a9191f03e64deaa4abefbd9"
+    }
+  ]
+}
