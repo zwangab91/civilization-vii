@@ -1,5 +1,17 @@
 export type Terrain = 'ocean' | 'grassland' | 'plains' | 'forest' | 'hills' | 'mountain' | 'desert';
-export type UnitKind = 'scout' | 'warrior' | 'settler' | 'builder';
+export type UnitKind =
+  | 'scout'
+  | 'warrior'
+  | 'settler'
+  | 'builder'
+  | 'archer'
+  | 'cavalry'
+  | 'siege'
+  | 'galley'
+  | 'frigate'
+  | 'commander'
+  | 'infantry'
+  | 'artillery';
 export type Building =
   | 'granary'
   | 'library'
@@ -48,6 +60,9 @@ export interface Unit {
   hp: number;
   moves: number;
   fortified: boolean;
+  commanderId?: number;
+  experience?: number;
+  promotions?: string[];
 }
 export interface City {
   id: number;
@@ -159,7 +174,21 @@ export const TERRAIN: Record<
 };
 export const UNITS: Record<
   UnitKind,
-  { name: string; cost: number; moves: number; strength: number; icon: string; description: string }
+  {
+    name: string;
+    cost: number;
+    moves: number;
+    strength: number;
+    icon: string;
+    description: string;
+    tech?: string;
+    age?: Age;
+    domain?: 'land' | 'sea';
+    range?: number;
+    rangedStrength?: number;
+    siegeBonus?: number;
+    support?: boolean;
+  }
 > = {
   scout: {
     name: 'Scout',
@@ -183,7 +212,7 @@ export const UNITS: Record<
     moves: 2,
     strength: 0,
     icon: 'flag',
-    description: 'Found a new city at least four hexes from any city.',
+    description: 'Found a new town at least four hexes from any settlement.',
   },
   builder: {
     name: 'Builder',
@@ -192,6 +221,95 @@ export const UNITS: Record<
     strength: 0,
     icon: 'hammer',
     description: 'Create one permanent farm or mine in your territory.',
+  },
+  archer: {
+    name: 'Archer',
+    cost: 40,
+    moves: 2,
+    strength: 12,
+    rangedStrength: 25,
+    range: 2,
+    tech: 'archery',
+    icon: 'bow',
+    description: 'Attack enemies two hexes away without retaliation. Cannot capture settlements.',
+  },
+  cavalry: {
+    name: 'Cavalry',
+    cost: 65,
+    moves: 4,
+    strength: 30,
+    tech: 'bronze',
+    icon: 'horse',
+    description: 'Fast melee troops for flanking, pursuit, and taking settlements.',
+  },
+  siege: {
+    name: 'Catapult',
+    cost: 80,
+    moves: 2,
+    strength: 10,
+    rangedStrength: 22,
+    range: 2,
+    siegeBonus: 20,
+    tech: 'engineering',
+    icon: 'crosshair',
+    description: 'Ranged siege support. +20 strength against settlements. Cannot capture.',
+  },
+  galley: {
+    name: 'Galley',
+    cost: 45,
+    moves: 3,
+    strength: 28,
+    tech: 'sailing',
+    domain: 'sea',
+    icon: 'ship',
+    description: 'A melee warship. Built on coasts; sails without land navigation research.',
+  },
+  frigate: {
+    name: 'Frigate',
+    cost: 100,
+    moves: 4,
+    strength: 28,
+    rangedStrength: 38,
+    range: 2,
+    tech: 'navigation',
+    age: 1,
+    domain: 'sea',
+    icon: 'ship',
+    description: 'A ranged warship for fleet combat and coastal bombardment.',
+  },
+  commander: {
+    name: 'Army Commander',
+    cost: 70,
+    moves: 4,
+    strength: 12,
+    support: true,
+    tech: 'bronze',
+    icon: 'flag',
+    description:
+      'Pack adjacent land troops, carry them together, and deploy an army. Grants +3 strength within two hexes and earns experience from nearby battles.',
+  },
+  infantry: {
+    name: 'Infantry',
+    cost: 90,
+    moves: 2,
+    strength: 40,
+    tech: 'gunpowder',
+    age: 1,
+    icon: 'swords',
+    description: 'A strong melee formation for assaulting cities and holding the front.',
+  },
+  artillery: {
+    name: 'Artillery',
+    cost: 140,
+    moves: 2,
+    strength: 20,
+    rangedStrength: 42,
+    range: 3,
+    siegeBonus: 25,
+    tech: 'combustion',
+    age: 2,
+    icon: 'crosshair',
+    description: 'Long-range bombardment with a powerful bonus against settlements.',
   },
 };
 export const BUILDINGS: Record<
@@ -314,6 +432,24 @@ export const BUILDINGS: Record<
   },
 };
 export const TECHS = [
+  {
+    id: 'archery',
+    name: 'Archery',
+    cost: 35,
+    era: 0,
+    requires: ['mining'],
+    icon: 'bow',
+    description: 'Train Archers for ranged attacks.',
+  },
+  {
+    id: 'sailing',
+    name: 'Sailing',
+    cost: 35,
+    era: 0,
+    requires: ['pottery'],
+    icon: 'ship',
+    description: 'Build Galleys in coastal settlements.',
+  },
   {
     id: 'pottery',
     name: 'Pottery',

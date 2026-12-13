@@ -60,6 +60,27 @@ export * from './catalog';
 export * from './hex';
 export * from './settlements';
 export * from './governance';
+export * from './warfare';
+import {
+  atWar,
+  deployed,
+  naval,
+  canMelee,
+  unitMoves,
+  strength,
+  combatPreview,
+  rangedAttack,
+  rangedTargets,
+  awardCommanderExperience,
+  removeUnit,
+  packableUnits,
+  packUnit,
+  packedUnits,
+  deployUnit,
+  deploymentSites,
+  promoteCommander,
+  COMMANDER_PROMOTIONS,
+} from './warfare';
 
 function seeded(seed: number) {
   let value = seed >>> 0;
@@ -364,7 +385,14 @@ export function availableTechs(player: Player) {
 }
 export function availableProducts(state: GameState, city: City): Product[] {
   return [
-    ...(Object.keys(UNITS) as UnitKind[]).filter((key) => key !== 'builder'),
+    ...(Object.keys(UNITS) as UnitKind[]).filter(
+      (key) =>
+        key !== 'builder' &&
+        (UNITS[key].age ?? 0) <= state.age &&
+        (!UNITS[key].tech || state.players[city.owner].techs.includes(UNITS[key].tech!)) &&
+        (UNITS[key].domain !== 'sea' ||
+          neighbors(state, state.tiles[city.tile]).some((t) => t.terrain === 'ocean')),
+    ),
     ...(Object.keys(BUILDINGS) as Building[]).filter(
       (key) =>
         !city.buildings.includes(key) &&
@@ -375,27 +403,33 @@ export function availableProducts(state: GameState, city: City): Product[] {
     ),
   ];
 }
-export function atWar(state: GameState, a: number, b: number) {
-  if (a === b) return false;
-  if (a !== 0 && b !== 0) return false;
-  return state.relations.find((r) => r.player === (a === 0 ? b : a))?.status === 'war';
-}
 export function movementCost(state: GameState, unit: Unit, tile: Tile) {
-  if (
-    tile.terrain === 'mountain' ||
-    (tile.terrain === 'ocean' && !state.players[unit.owner].techs.includes('navigation'))
-  )
+  if (tile.terrain === 'mountain') return Infinity;
+  if (naval(unit)) {
+    if (
+      tile.terrain !== 'ocean' &&
+      !(
+        state.cities.some((c) => c.tile === tile.id) &&
+        neighbors(state, tile).some((t) => t.terrain === 'ocean')
+      )
+    )
+      return Infinity;
+  } else if (tile.terrain === 'ocean' && !state.players[unit.owner].techs.includes('navigation'))
     return Infinity;
   const foreign =
     state.cities.find((c) => c.tile === tile.id && c.owner !== unit.owner) ??
-    state.units.find((u) => u.tile === tile.id && u.owner !== unit.owner);
-  if (foreign && (!atWar(state, unit.owner, foreign.owner) || UNITS[unit.kind].strength === 0))
+    state.units.find((u) => deployed(u) && u.tile === tile.id && u.owner !== unit.owner);
+  if (foreign && (!atWar(state, unit.owner, foreign.owner) || !canMelee(unit))) return Infinity;
+  if (
+    state.units.some(
+      (u) => deployed(u) && u.tile === tile.id && u.owner === unit.owner && u.id !== unit.id,
+    )
+  )
     return Infinity;
-  if (state.units.some((u) => u.tile === tile.id && u.owner === unit.owner && u.id !== unit.id))
-    return Infinity;
-  return TERRAIN[tile.terrain].move;
+  return naval(unit) ? 1 : TERRAIN[tile.terrain].move;
 }
 export function reachable(state: GameState, unit: Unit): Map<number, number> {
+  if (!deployed(unit)) return new Map();
   const costs = new Map<number, number>([[unit.tile, 0]]);
   const queue = [unit.tile];
   while (queue.length) {
@@ -403,7 +437,7 @@ export function reachable(state: GameState, unit: Unit): Map<number, number> {
     const tile = state.tiles[id];
     if (
       id !== unit.tile &&
-      (state.units.some((u) => u.tile === id && u.owner !== unit.owner) ||
+      (state.units.some((u) => deployed(u) && u.tile === id && u.owner !== unit.owner) ||
         state.cities.some((c) => c.tile === id && c.owner !== unit.owner))
     )
       continue;
@@ -419,16 +453,6 @@ export function reachable(state: GameState, unit: Unit): Map<number, number> {
   costs.delete(unit.tile);
   return costs;
 }
-export function strength(state: GameState, unit: Unit, defending = false) {
-  return (
-    UNITS[unit.kind].strength +
-    (state.players[unit.owner].techs.includes('bronze') ? 6 : 0) +
-    (state.players[unit.owner].techs.includes('gunpowder') ? 8 : 0) +
-    (state.players[unit.owner].techs.includes('combustion') ? 12 : 0) +
-    governanceStrength(state.players[unit.owner]) +
-    (defending ? TERRAIN[state.tiles[unit.tile].terrain].defense + (unit.fortified ? 5 : 0) : 0)
-  );
-}
 export function moveUnit(state: GameState, id: number, target: number): string | null {
   if (state.winner !== null) return 'This game has ended. Start a new world to play again.';
   if (state.transition) return 'Choose your next civilization before moving units.';
@@ -437,33 +461,24 @@ export function moveUnit(state: GameState, id: number, target: number): string |
   const cost = reachable(state, unit).get(target);
   if (cost === undefined) return 'That hex is out of reach or blocked.';
   unit.fortified = false;
-  const enemy = state.units.find((u) => u.tile === target && u.owner !== unit.owner);
+  const enemy = state.units.find((u) => deployed(u) && u.tile === target && u.owner !== unit.owner);
   const city = state.cities.find((c) => c.tile === target && c.owner !== unit.owner);
   if (enemy || city) {
-    const attack = strength(state, unit),
-      defense = enemy
-        ? strength(state, enemy, true)
-        : 20 +
-          state.age * 8 +
-          (city!.buildings.includes('walls') ? 12 : 0) +
-          (city!.focus === 'military' ? 12 : 0);
-    const dealt = Math.max(15, Math.round(32 + (attack - defense) * 1.3));
-    const received =
-      enemy && UNITS[enemy.kind].strength === 0
-        ? 0
-        : Math.max(10, Math.round(22 + (defense - attack) * 0.8));
+    const { dealt, received } = combatPreview(state, unit, target)!;
     const defender = enemy ?? city!;
     defender.hp -= dealt;
     unit.hp -= received;
     unit.moves = 0;
+    awardCommanderExperience(state, unit, defender.hp <= 0 ? 8 : 4);
+    if (enemy) awardCommanderExperience(state, enemy, 3);
     if (unit.owner === 0 || defender.owner === 0)
       log(
         state,
         `${UNITS[unit.kind].name} attacks ${enemy ? UNITS[enemy.kind].name : city!.name}: ${dealt} damage dealt, ${received} received.`,
         'war',
       );
-    if (unit.hp <= 0) state.units = state.units.filter((u) => u.id !== unit.id);
-    if (enemy && enemy.hp <= 0) state.units = state.units.filter((u) => u.id !== enemy.id);
+    if (unit.hp <= 0) removeUnit(state, unit.id);
+    if (enemy && enemy.hp <= 0) removeUnit(state, enemy.id);
     if (city && !enemy && city.hp <= 0 && unit.hp > 0) {
       const previous = city.owner;
       city.owner = unit.owner;
@@ -474,11 +489,8 @@ export function moveUnit(state: GameState, id: number, target: number): string |
       for (const tile of state.tiles)
         if (
           tile.owner === previous &&
-          distance(tile, state.tiles[city.tile]) <= 2 &&
-          !state.cities.some(
-            (c) =>
-              c.id !== city.id && c.owner === previous && distance(tile, state.tiles[c.tile]) <= 1,
-          )
+          (tile.settlementId === city.id ||
+            (tile.settlementId === undefined && distance(tile, state.tiles[city.tile]) <= 1))
         )
           tile.owner = unit.owner;
       claim(state, city);
@@ -488,7 +500,7 @@ export function moveUnit(state: GameState, id: number, target: number): string |
     } else if (city && city.hp <= 0) city.hp = 1;
     if (
       unit.hp > 0 &&
-      !state.units.some((u) => u.tile === target && u.owner !== unit.owner) &&
+      !state.units.some((u) => deployed(u) && u.tile === target && u.owner !== unit.owner) &&
       !state.cities.some((c) => c.tile === target && c.owner !== unit.owner)
     )
       unit.tile = target;
@@ -496,6 +508,7 @@ export function moveUnit(state: GameState, id: number, target: number): string |
     unit.tile = target;
     unit.moves -= cost;
   }
+  for (const cargo of packedUnits(state, unit)) cargo.tile = unit.tile;
   if (unit.owner === 0) reveal(state, state.tiles[unit.tile], unit.kind === 'scout' ? 3 : 2);
   checkVictory(state);
   return null;
@@ -569,11 +582,13 @@ export function setProduction(
 export function purchaseCost(product: Product) {
   return productInfo(product).cost * 4;
 }
-function spawnTile(state: GameState, city: City) {
+function spawnTile(state: GameState, city: City, product: Product) {
   return [state.tiles[city.tile], ...neighbors(state, state.tiles[city.tile])].find(
     (t) =>
-      !['mountain', 'ocean'].includes(t.terrain) &&
-      !state.units.some((u) => u.tile === t.id) &&
+      (UNITS[product as UnitKind]?.domain === 'sea'
+        ? t.terrain === 'ocean'
+        : !['mountain', 'ocean'].includes(t.terrain)) &&
+      !state.units.some((u) => deployed(u) && u.tile === t.id) &&
       !state.cities.some((c) => c.tile === t.id && c.owner !== city.owner),
   );
 }
@@ -596,7 +611,7 @@ export function purchaseProduct(
   if (state.players[owner].gold < cost) return `This purchase costs ${cost} gold.`;
   if (product === 'launch') return 'The Orbital Expedition must be produced in a city.';
   if (isUnit(product)) {
-    const tile = spawnTile(state, city);
+    const tile = spawnTile(state, city, product);
     if (!tile) return 'A free land hex next to the settlement is required.';
     addUnit(state, owner, product, tile.id);
   } else {
@@ -628,7 +643,8 @@ export function setResearch(state: GameState, id: string): string | null {
 }
 export function fortify(state: GameState, id: number): string | null {
   const unit = state.units.find((u) => u.id === id && u.owner === 0);
-  if (!unit || state.winner !== null || state.transition) return 'Unit unavailable.';
+  if (!unit || !deployed(unit) || state.winner !== null || state.transition)
+    return 'Unit unavailable.';
   unit.fortified = true;
   unit.moves = 0;
   return null;
@@ -678,6 +694,26 @@ export function diplomacy(
 function chooseAIProduction(state: GameState, city: City): Product {
   const choices = availableProducts(state, city);
   const units = state.units.filter((u) => u.owner === city.owner);
+  const fighting = state.relations.find((r) => r.player === city.owner)?.status === 'war';
+  const combat = units.filter(
+    (u) => UNITS[u.kind].strength > 0 && u.kind !== 'scout' && u.kind !== 'commander',
+  );
+  const recruit = () => {
+    if (
+      choices.includes('commander') &&
+      !units.some((u) => u.kind === 'commander') &&
+      combat.length >= 2
+    )
+      return 'commander' as Product;
+    for (const kind of ['artillery', 'siege', 'frigate', 'archer', 'galley'] as UnitKind[])
+      if (choices.includes(kind) && !units.some((u) => u.kind === kind)) return kind;
+    return choices.includes('infantry')
+      ? 'infantry'
+      : choices.includes('cavalry') && combat.length % 2 === 0
+        ? 'cavalry'
+        : 'warrior';
+  };
+  if (fighting && combat.length < 6) return recruit();
   for (const product of [
     'launch',
     'spaceport',
@@ -695,10 +731,10 @@ function chooseAIProduction(state: GameState, city: City): Product {
     return 'settler';
   if (choices.includes('library')) return 'library';
   if (choices.includes('monument')) return 'monument';
-  if (units.filter((u) => u.kind === 'warrior').length < 4) return 'warrior';
+  if (combat.length < 4 || !units.some((u) => u.kind === 'commander')) return recruit();
   if (choices.includes('market')) return 'market';
   if (choices.includes('granary')) return 'granary';
-  return 'warrior';
+  return recruit();
 }
 function aiTurn(state: GameState, owner: number) {
   const player = state.players[owner];
@@ -768,7 +804,34 @@ function aiTurn(state: GameState, owner: number) {
     relation.trade = 0;
     log(state, `${player.name} has declared war!`, 'war');
   }
-  for (const unit of [...state.units.filter((u) => u.owner === owner)]) {
+  for (const unit of [...state.units.filter((u) => u.owner === owner && deployed(u))].sort(
+    (a, b) => Number(b.kind === 'commander') - Number(a.kind === 'commander'),
+  )) {
+    if (!deployed(unit) || !state.units.includes(unit)) continue;
+    if (unit.kind === 'commander') {
+      for (const promotion of COMMANDER_PROMOTIONS)
+        promoteCommander(state, unit.id, promotion.id, owner);
+      const closeEnemy =
+        state.units.some(
+          (u) =>
+            deployed(u) &&
+            atWar(state, owner, u.owner) &&
+            distance(state.tiles[u.tile], state.tiles[unit.tile]) <= 3,
+        ) ||
+        state.cities.some(
+          (c) =>
+            atWar(state, owner, c.owner) &&
+            distance(state.tiles[c.tile], state.tiles[unit.tile]) <= 3,
+        );
+      if (closeEnemy)
+        for (const cargo of packedUnits(state, unit)) {
+          const site = deploymentSites(state, unit)[0];
+          if (site) deployUnit(state, unit.id, cargo.id, site.id, owner);
+        }
+      else if (relation.status === 'war')
+        for (const soldier of packableUnits(state, unit))
+          packUnit(state, unit.id, soldier.id, owner);
+    }
     if (unit.kind === 'settler' && canSettle(state, unit)) {
       settle(state, unit.id);
       continue;
@@ -776,6 +839,15 @@ function aiTurn(state: GameState, owner: number) {
     if (unit.hp < 40) {
       unit.fortified = true;
       unit.moves = 0;
+      continue;
+    }
+    const shots = rangedTargets(state, unit).sort((a, b) => {
+      const av = combatPreview(state, unit, a.id, true)!,
+        bv = combatPreview(state, unit, b.id, true)!;
+      return bv.dealt - (bv.enemy?.hp ?? bv.city!.hp) - (av.dealt - (av.enemy?.hp ?? av.city!.hp));
+    });
+    if (shots[0]) {
+      rangedAttack(state, unit.id, shots[0].id);
       continue;
     }
     const options = [...reachable(state, unit).keys()];
@@ -792,7 +864,7 @@ function aiTurn(state: GameState, owner: number) {
         .sort(
           (a, b) => distance(a, state.tiles[unit.tile]) - distance(b, state.tiles[unit.tile]),
         )[0];
-    else if (relation.status === 'war' && unit.kind === 'warrior')
+    else if (relation.status === 'war' && UNITS[unit.kind].strength > 0)
       target = state.cities
         .filter((c) => c.owner === 0)
         .sort(
@@ -801,10 +873,18 @@ function aiTurn(state: GameState, owner: number) {
             distance(state.tiles[b.tile], state.tiles[unit.tile]),
         )
         .map((c) => state.tiles[c.tile])[0];
-    if (target)
-      options.sort((a, b) => distance(state.tiles[a], target!) - distance(state.tiles[b], target!));
+    if (target) {
+      const preferred = unit.kind === 'commander' ? 2 : (UNITS[unit.kind].range ?? 0);
+      options.sort(
+        (a, b) =>
+          Math.abs(distance(state.tiles[a], target!) - preferred) -
+          Math.abs(distance(state.tiles[b], target!) - preferred),
+      );
+    }
     const chosen = target ? options[0] : options[Math.floor(random(state) * options.length)];
     moveUnit(state, unit.id, chosen);
+    const shot = rangedTargets(state, unit)[0];
+    if (shot) rangedAttack(state, unit.id, shot.id);
     if (unit.kind === 'settler' && canSettle(state, unit)) settle(state, unit.id);
   }
 }
@@ -900,7 +980,7 @@ export function endTurn(state: GameState): void {
     if (city.kind === 'city' && city.progress >= product.cost) {
       let completed = true;
       if (isUnit(city.production)) {
-        const spawn = spawnTile(state, city);
+        const spawn = spawnTile(state, city, city.production);
         if (spawn) addUnit(state, city.owner, city.production, spawn.id);
         else {
           completed = false;
@@ -925,15 +1005,15 @@ export function endTurn(state: GameState): void {
     }
   }
   for (const unit of state.units) {
-    if (unit.fortified || unit.moves === UNITS[unit.kind].moves)
+    if (unit.fortified || unit.moves === unitMoves(unit))
       unit.hp = Math.min(100, unit.hp + (unit.fortified ? 18 : 10));
-    unit.moves = UNITS[unit.kind].moves;
+    unit.moves = deployed(unit) ? unitMoves(unit) : 0;
   }
   for (const relation of state.relations) if (relation.trade > 0) relation.trade--;
   for (const player of state.players.slice(1))
     if (state.cities.some((c) => c.owner === player.id)) aiTurn(state, player.id);
   state.turn++;
-  for (const unit of state.units.filter((u) => u.owner === 0))
+  for (const unit of state.units.filter((u) => u.owner === 0 && deployed(u)))
     reveal(state, state.tiles[unit.tile], unit.kind === 'scout' ? 3 : 2);
   cleanResourceAssignments(state);
   checkVictory(state);
@@ -1028,7 +1108,7 @@ export function deserialize(text: string): GameState {
         u.hp === 0 ||
         u.hp > 100 ||
         !finite(u.moves) ||
-        u.moves > UNITS[u.kind].moves ||
+        u.moves > unitMoves(u) ||
         typeof u.fortified !== 'boolean',
     )
   )
@@ -1083,7 +1163,7 @@ export function deserialize(text: string): GameState {
   if (
     new Set(ids).size !== ids.length ||
     ids.some((id) => id >= s.nextId) ||
-    new Set(s.units.map((u) => u.tile)).size !== s.units.length ||
+    new Set(s.units.filter(deployed).map((u) => u.tile)).size !== s.units.filter(deployed).length ||
     new Set(s.cities.map((c) => c.tile)).size !== s.cities.length
   )
     throw new Error('This save contains conflicting entities.');

@@ -1,6 +1,7 @@
 import { AGE_LENGTH, BUILDINGS, TECHS, UNITS, type Age, type GameState } from './catalog';
 import { CIVICS, CIVILIZATIONS, LEADERS, LEGACY_PATHS, POLICIES, policySlots } from './governance';
 import { initializeSettlement } from './settlements';
+import { commanderCapacity, COMMANDER_PROMOTIONS, deployed, packedUnits } from './warfare';
 
 export function upgradeLegacySave(state: GameState) {
   const age = Math.min(
@@ -120,6 +121,34 @@ export function validateCampaign(state: GameState) {
         LEGACY_PATHS.some((path) => !count(legacy.milestones[path], 3))
       )
         fail();
+  }
+  for (const unit of state.units) {
+    if (unit.experience !== undefined && !count(unit.experience)) fail();
+    if (
+      unit.promotions !== undefined &&
+      (!Array.isArray(unit.promotions) ||
+        new Set(unit.promotions).size !== unit.promotions.length ||
+        unit.promotions.some((id) => !COMMANDER_PROMOTIONS.some((p) => p.id === id)) ||
+        unit.kind !== 'commander')
+    )
+      fail();
+    if (unit.commanderId !== undefined) {
+      const commander = state.units.find((c) => c.id === unit.commanderId);
+      if (
+        !commander ||
+        commander.kind !== 'commander' ||
+        commander.owner !== unit.owner ||
+        !deployed(commander) ||
+        unit.kind === 'commander' ||
+        UNITS[unit.kind].strength === 0 ||
+        UNITS[unit.kind].domain === 'sea' ||
+        unit.tile !== commander.tile ||
+        unit.moves !== 0
+      )
+        fail();
+    }
+    if (unit.kind === 'commander' && packedUnits(state, unit).length > commanderCapacity(unit))
+      fail();
   }
   for (const c of state.cities) {
     if (

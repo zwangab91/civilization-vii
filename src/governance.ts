@@ -506,7 +506,10 @@ export function transitionAge(
   for (const unit of state.units) {
     unit.hp = 100;
     unit.fortified = false;
-    unit.moves = UNITS[unit.kind].moves;
+    unit.moves =
+      unit.commanderId === undefined
+        ? UNITS[unit.kind].moves + (unit.promotions?.includes('mobility') ? 1 : 0)
+        : 0;
   }
   state.age = next;
   state.ageTurn = 0;
