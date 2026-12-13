@@ -1,7 +1,9 @@
 import { AGE_LENGTH, BUILDINGS, TECHS, UNITS, type Age, type GameState } from './catalog';
 import { CIVICS, CIVILIZATIONS, LEADERS, LEGACY_PATHS, POLICIES, policySlots } from './governance';
-import { initializeSettlement } from './settlements';
+import { initializeSettlement, availableResources } from './settlements';
 import { commanderCapacity, COMMANDER_PROMOTIONS, deployed, packedUnits } from './warfare';
+import { AGREEMENTS } from './diplomaticSystems';
+import { distance } from './hex';
 
 export function upgradeLegacySave(state: GameState) {
   const age = Math.min(
@@ -54,6 +56,74 @@ export function validateCampaign(state: GameState) {
     typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max;
   const record = (v: unknown): v is Record<string, unknown> =>
     !!v && typeof v === 'object' && !Array.isArray(v);
+  if (state.tradeRoutes !== undefined && !Array.isArray(state.tradeRoutes)) fail();
+  const entityIds = new Set([...state.units, ...state.cities].map((e) => e.id));
+  for (const route of state.tradeRoutes ?? []) {
+    if (
+      !route ||
+      !count(route.id) ||
+      route.id >= state.nextId ||
+      entityIds.has(route.id) ||
+      !state.players.some((p) => p.id === route.owner) ||
+      !state.players.some((p) => p.id === route.partner) ||
+      !count(route.remaining, 25) ||
+      route.remaining === 0 ||
+      !Array.isArray(route.path) ||
+      route.path.length < 2 ||
+      route.path.length > 36 ||
+      route.path.some((id) => !count(id, state.tiles.length - 1))
+    )
+      fail();
+    entityIds.add(route.id);
+    const origin = state.cities.find((c) => c.id === route.origin),
+      destination = state.cities.find((c) => c.id === route.destination);
+    if (
+      !origin ||
+      !destination ||
+      origin.owner !== route.owner ||
+      destination.owner !== route.partner ||
+      route.path[0] !== origin.tile ||
+      route.path.at(-1) !== destination.tile ||
+      new Set(route.path).size !== route.path.length ||
+      route.path.some(
+        (id, i) => i > 0 && distance(state.tiles[id], state.tiles[route.path[i - 1]]) !== 1,
+      )
+    )
+      fail();
+  }
+  for (const relation of state.relations) {
+    if (
+      relation.agreements !== undefined &&
+      (!Array.isArray(relation.agreements) ||
+        new Set(relation.agreements.map((a) => a?.kind)).size !== relation.agreements.length ||
+        relation.agreements.some(
+          (a) =>
+            !a ||
+            !AGREEMENTS.some((rule) => rule.id === a.kind) ||
+            !count(a.remaining, 25) ||
+            a.remaining === 0 ||
+            typeof a.supported !== 'boolean',
+        ))
+    )
+      fail();
+    if (
+      relation.warSupport !== undefined &&
+      (!Number.isInteger(relation.warSupport) || Math.abs(relation.warSupport) > 6)
+    )
+      fail();
+    if (relation.warTurns !== undefined && !count(relation.warTurns, 10000)) fail();
+    if (relation.sanctionsTurns !== undefined && !count(relation.sanctionsTurns, 10)) fail();
+    if (
+      (relation.sanctionsTurns ?? 0) > 0 &&
+      ![0, relation.player].includes(relation.sanctionedBy!)
+    )
+      fail();
+    if (
+      relation.offer !== undefined &&
+      (!AGREEMENTS.some((a) => a.id === relation.offer) || !count(relation.offerTurn))
+    )
+      fail();
+  }
   if (
     ![0, 1, 2].includes(state.age) ||
     !count(state.ageTurn, 10000) ||
@@ -104,7 +174,7 @@ export function validateCampaign(state: GameState) {
       const tile = state.tiles[Number(id)];
       if (
         !tile ||
-        tile.owner !== p.id ||
+        !availableResources(state, p.id).some((t) => t.id === tile.id) ||
         !tile.resource ||
         tile.district !== 'rural' ||
         !state.cities.some((c) => c.owner === p.id && c.id === city)
@@ -123,6 +193,8 @@ export function validateCampaign(state: GameState) {
         fail();
   }
   for (const unit of state.units) {
+    if (unit.homeCityId !== undefined && !state.cities.some((c) => c.id === unit.homeCityId))
+      fail();
     if (unit.experience !== undefined && !count(unit.experience)) fail();
     if (
       unit.promotions !== undefined &&

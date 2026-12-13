@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   newGame,
+  distance,
   serialize,
   deserialize,
   endTurn,
@@ -154,6 +155,11 @@ test('specialized towns stop growing and supply a nearby city', () => {
     capital = s.cities[0];
   assert.ok(setTownFocus(s, town.id, 'farming'));
   town.population = 4;
+  for (const tile of s.tiles)
+    if (distance(tile, s.tiles[capital.tile]) <= 8) {
+      tile.terrain = 'grassland';
+      tile.revealed = true;
+    }
   const before = cityYields(s, capital).food;
   assert.equal(setTownFocus(s, town.id, 'farming'), null);
   assert.equal(cityYields(s, town).food, 0);

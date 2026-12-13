@@ -11,7 +11,8 @@ export type UnitKind =
   | 'frigate'
   | 'commander'
   | 'infantry'
-  | 'artillery';
+  | 'artillery'
+  | 'merchant';
 export type Building =
   | 'granary'
   | 'library'
@@ -63,6 +64,7 @@ export interface Unit {
   commanderId?: number;
   experience?: number;
   promotions?: string[];
+  homeCityId?: number;
 }
 export interface City {
   id: number;
@@ -114,6 +116,28 @@ export interface Relation {
   favor: number;
   trade: number;
   met: boolean;
+  agreements?: DiplomaticAgreement[];
+  warSupport?: number;
+  warTurns?: number;
+  sanctionedBy?: number;
+  sanctionsTurns?: number;
+  offer?: AgreementKind;
+  offerTurn?: number;
+}
+export type AgreementKind = 'research' | 'culture' | 'open-borders' | 'alliance';
+export interface DiplomaticAgreement {
+  kind: AgreementKind;
+  remaining: number;
+  supported: boolean;
+}
+export interface TradeRoute {
+  id: number;
+  owner: number;
+  origin: number;
+  destination: number;
+  partner: number;
+  path: number[];
+  remaining: number;
 }
 export interface GameEvent {
   turn: number;
@@ -138,6 +162,7 @@ export interface GameState {
   ageTurn: number;
   ageProgress: number;
   transition: { from: Age; to: Age } | null;
+  tradeRoutes?: TradeRoute[];
 }
 export interface Yields {
   food: number;
@@ -190,6 +215,16 @@ export const UNITS: Record<
     support?: boolean;
   }
 > = {
+  merchant: {
+    name: 'Merchant',
+    cost: 40,
+    moves: 3,
+    strength: 0,
+    tech: 'currency',
+    icon: 'coins',
+    description:
+      'Travel to a settlement and establish a map trade route. Foreign routes import its improved resources and produce gold.',
+  },
   scout: {
     name: 'Scout',
     cost: 20,

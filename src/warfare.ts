@@ -1,6 +1,8 @@
 import { UNITS, TERRAIN, type GameState, type Unit, type Tile } from './catalog';
 import { distance, neighbors, tileAt } from './hex';
 import { governanceStrength } from './governance';
+import { warSupport } from './diplomaticSystems';
+import { cleanTradeAssignments } from './trade';
 
 export const COMMANDER_PROMOTIONS = [
   {
@@ -77,6 +79,7 @@ export function strength(state: GameState, unit: Unit, defending = false, ranged
       (p.techs.includes('gunpowder') ? 8 : 0) +
       (p.techs.includes('combustion') ? 12 : 0) +
       governanceStrength(p) +
+      Math.max(0, warSupport(state, unit.owner)) +
       (commander ? 3 + (commander.promotions?.includes('tactics') ? 5 : 0) : 0) -
       Math.floor((100 - unit.hp) / 10) +
       (defending ? TERRAIN[state.tiles[unit.tile].terrain].defense + (unit.fortified ? 5 : 0) : 0),
@@ -255,6 +258,7 @@ export function deployUnit(
   delete unit.commanderId;
   unit.tile = tileId;
   unit.moves = 0;
+  cleanTradeAssignments(state);
   return null;
 }
 export function promotionCostCommander(unit: Unit) {

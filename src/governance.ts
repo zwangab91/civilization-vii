@@ -501,6 +501,13 @@ export function transitionAge(
   for (const relation of state.relations) {
     relation.status = 'peace';
     relation.trade = 0;
+    relation.agreements = [];
+    relation.warSupport = 0;
+    relation.warTurns = 0;
+    relation.sanctionsTurns = 0;
+    delete relation.sanctionedBy;
+    delete relation.offer;
+    delete relation.offerTurn;
     relation.favor = Math.max(0, relation.favor);
   }
   for (const unit of state.units) {
@@ -515,6 +522,7 @@ export function transitionAge(
   state.ageTurn = 0;
   state.ageProgress = 0;
   state.transition = null;
+  state.tradeRoutes = [];
   state.events.unshift({
     turn: state.turn,
     type: 'good',

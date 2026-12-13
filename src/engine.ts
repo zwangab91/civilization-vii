@@ -61,6 +61,25 @@ export * from './hex';
 export * from './settlements';
 export * from './governance';
 export * from './warfare';
+export * from './diplomaticSystems';
+export * from './trade';
+import {
+  hasAgreement,
+  proposeAgreement,
+  influenceAction,
+  diplomacyYields,
+  tickDiplomacy,
+} from './diplomaticSystems';
+import {
+  tradeYields,
+  tickTrade,
+  cleanTradeRoutes,
+  merchantDestinations,
+  merchantOrigin,
+  establishTradeRoute,
+  tradePath,
+  tradeCapacity,
+} from './trade';
 import {
   atWar,
   deployed,
@@ -368,6 +387,10 @@ export function empireYields(state: GameState, owner = 0): Yields {
     const y = cityYields(state, city);
     for (const key of Object.keys(total) as (keyof Yields)[]) total[key] += y[key];
   }
+  const diplomacyIncome = diplomacyYields(state, owner),
+    tradeIncome = tradeYields(state, owner);
+  for (const key of Object.keys(total) as (keyof Yields)[])
+    total[key] += diplomacyIncome[key] + tradeIncome[key];
   total.gold -= state.units.filter((u) => u.owner === owner).length;
   total.gold +=
     state.relations.filter(
@@ -419,7 +442,15 @@ export function movementCost(state: GameState, unit: Unit, tile: Tile) {
   const foreign =
     state.cities.find((c) => c.tile === tile.id && c.owner !== unit.owner) ??
     state.units.find((u) => deployed(u) && u.tile === tile.id && u.owner !== unit.owner);
-  if (foreign && (!atWar(state, unit.owner, foreign.owner) || !canMelee(unit))) return Infinity;
+  if (foreign) {
+    if (atWar(state, unit.owner, foreign.owner)) {
+      if (!canMelee(unit)) return Infinity;
+    } else if (
+      state.units.some((u) => deployed(u) && u.tile === tile.id && u.id !== unit.id) ||
+      !hasAgreement(state, unit.owner, foreign.owner, 'open-borders')
+    )
+      return Infinity;
+  }
   if (
     state.units.some(
       (u) => deployed(u) && u.tile === tile.id && u.owner === unit.owner && u.id !== unit.id,
@@ -463,7 +494,10 @@ export function moveUnit(state: GameState, id: number, target: number): string |
   unit.fortified = false;
   const enemy = state.units.find((u) => deployed(u) && u.tile === target && u.owner !== unit.owner);
   const city = state.cities.find((c) => c.tile === target && c.owner !== unit.owner);
-  if (enemy || city) {
+  if (
+    (enemy && atWar(state, unit.owner, enemy.owner)) ||
+    (city && atWar(state, unit.owner, city.owner))
+  ) {
     const { dealt, received } = combatPreview(state, unit, target)!;
     const defender = enemy ?? city!;
     defender.hp -= dealt;
@@ -495,6 +529,7 @@ export function moveUnit(state: GameState, id: number, target: number): string |
           tile.owner = unit.owner;
       claim(state, city);
       for (const tile of state.tiles) if (tile.settlementId === city.id) tile.owner = unit.owner;
+      cleanTradeRoutes(state);
       cleanResourceAssignments(state);
       log(state, `${city.name} has been captured by the ${state.players[unit.owner].name}!`, 'war');
     } else if (city && city.hp <= 0) city.hp = 1;
@@ -510,6 +545,7 @@ export function moveUnit(state: GameState, id: number, target: number): string |
   }
   for (const cargo of packedUnits(state, unit)) cargo.tile = unit.tile;
   if (unit.owner === 0) reveal(state, state.tiles[unit.tile], unit.kind === 'scout' ? 3 : 2);
+  cleanResourceAssignments(state);
   checkVictory(state);
   return null;
 }
@@ -613,7 +649,8 @@ export function purchaseProduct(
   if (isUnit(product)) {
     const tile = spawnTile(state, city, product);
     if (!tile) return 'A free land hex next to the settlement is required.';
-    addUnit(state, owner, product, tile.id);
+    const unit = addUnit(state, owner, product, tile.id);
+    if (product === 'merchant') unit.homeCityId = city.id;
   } else {
     const site = buildingSites(state, city, product).find(
       (t) => tileId === undefined || t.id === tileId,
@@ -663,6 +700,13 @@ export function diplomacy(
     relation.status = 'war';
     relation.favor = -60;
     relation.trade = 0;
+    relation.agreements = [];
+    relation.warSupport = 0;
+    relation.warTurns = 0;
+    delete relation.offer;
+    delete relation.offerTurn;
+    cleanTradeRoutes(state);
+    cleanResourceAssignments(state);
     log(state, `War declared on the ${state.players[playerId].name}.`, 'war');
   }
   if (action === 'peace') {
@@ -671,6 +715,8 @@ export function diplomacy(
     player.gold -= 60;
     relation.status = 'peace';
     relation.favor = -10;
+    relation.warSupport = 0;
+    relation.warTurns = 0;
     log(state, `Peace is restored with the ${state.players[playerId].name}.`, 'good');
   }
   if (action === 'gift') {
@@ -732,6 +778,14 @@ function chooseAIProduction(state: GameState, city: City): Product {
   if (choices.includes('library')) return 'library';
   if (choices.includes('monument')) return 'monument';
   if (combat.length < 4 || !units.some((u) => u.kind === 'commander')) return recruit();
+  if (
+    choices.includes('merchant') &&
+    !fighting &&
+    !units.some((u) => u.kind === 'merchant') &&
+    (state.tradeRoutes ?? []).filter((r) => r.owner === city.owner).length <
+      tradeCapacity(state, city.owner)
+  )
+    return 'merchant';
   if (choices.includes('market')) return 'market';
   if (choices.includes('granary')) return 'granary';
   return recruit();
@@ -796,13 +850,29 @@ function aiTurn(state: GameState, owner: number) {
   if (
     relation.met &&
     relation.status === 'peace' &&
+    !hasAgreement(state, owner, 0, 'alliance') &&
     relation.favor < 0 &&
     state.turn > 25 &&
     random(state) < 0.04
   ) {
     relation.status = 'war';
     relation.trade = 0;
+    relation.agreements = [];
+    delete relation.offer;
+    delete relation.offerTurn;
     log(state, `${player.name} has declared war!`, 'war');
+  }
+  if (relation.met && player.influence > 80 && state.turn % 8 === 0) {
+    if (relation.status === 'war') influenceAction(state, 0, 'war-support', owner);
+    else if (!hasAgreement(state, owner, 0, 'research') && !relation.offer && relation.favor >= 0) {
+      relation.offer = 'research';
+      relation.offerTurn = state.turn;
+      log(
+        state,
+        `${player.name} proposes a research collaboration. Review the offer in Diplomacy.`,
+        'info',
+      );
+    }
   }
   for (const unit of [...state.units.filter((u) => u.owner === owner && deployed(u))].sort(
     (a, b) => Number(b.kind === 'commander') - Number(a.kind === 'commander'),
@@ -831,6 +901,10 @@ function aiTurn(state: GameState, owner: number) {
       else if (relation.status === 'war')
         for (const soldier of packableUnits(state, unit))
           packUnit(state, unit.id, soldier.id, owner);
+    }
+    if (unit.kind === 'merchant') {
+      const destination = merchantDestinations(state, unit)[0];
+      if (destination && !establishTradeRoute(state, unit.id, destination.id, owner)) continue;
     }
     if (unit.kind === 'settler' && canSettle(state, unit)) {
       settle(state, unit.id);
@@ -864,7 +938,24 @@ function aiTurn(state: GameState, owner: number) {
         .sort(
           (a, b) => distance(a, state.tiles[unit.tile]) - distance(b, state.tiles[unit.tile]),
         )[0];
-    else if (relation.status === 'war' && UNITS[unit.kind].strength > 0)
+    else if (unit.kind === 'merchant') {
+      const origin = merchantOrigin(state, unit);
+      target = state.cities
+        .filter(
+          (c) =>
+            c.id !== origin?.id &&
+            !atWar(state, owner, c.owner) &&
+            origin &&
+            tradePath(state, origin, c, owner) &&
+            !(state.tradeRoutes ?? []).some((r) => r.owner === owner && r.destination === c.id),
+        )
+        .sort(
+          (a, b) =>
+            distance(state.tiles[a.tile], state.tiles[unit.tile]) -
+            distance(state.tiles[b.tile], state.tiles[unit.tile]),
+        )
+        .map((c) => state.tiles[c.tile])[0];
+    } else if (relation.status === 'war' && UNITS[unit.kind].strength > 0)
       target = state.cities
         .filter((c) => c.owner === 0)
         .sort(
@@ -874,7 +965,12 @@ function aiTurn(state: GameState, owner: number) {
         )
         .map((c) => state.tiles[c.tile])[0];
     if (target) {
-      const preferred = unit.kind === 'commander' ? 2 : (UNITS[unit.kind].range ?? 0);
+      const preferred =
+        unit.kind === 'commander'
+          ? 2
+          : unit.kind === 'merchant'
+            ? 1
+            : (UNITS[unit.kind].range ?? 0);
       options.sort(
         (a, b) =>
           Math.abs(distance(state.tiles[a], target!) - preferred) -
@@ -885,6 +981,10 @@ function aiTurn(state: GameState, owner: number) {
     moveUnit(state, unit.id, chosen);
     const shot = rangedTargets(state, unit)[0];
     if (shot) rangedAttack(state, unit.id, shot.id);
+    if (unit.kind === 'merchant') {
+      const destination = merchantDestinations(state, unit)[0];
+      if (destination) establishTradeRoute(state, unit.id, destination.id, owner);
+    }
     if (unit.kind === 'settler' && canSettle(state, unit)) settle(state, unit.id);
   }
 }
@@ -937,6 +1037,7 @@ export function checkVictory(state: GameState) {
 }
 export function endTurn(state: GameState): void {
   if (state.winner !== null || state.transition) return;
+  cleanTradeRoutes(state);
   cleanResourceAssignments(state);
   for (const player of state.players) {
     const income = empireYields(state, player.id);
@@ -981,8 +1082,10 @@ export function endTurn(state: GameState): void {
       let completed = true;
       if (isUnit(city.production)) {
         const spawn = spawnTile(state, city, city.production);
-        if (spawn) addUnit(state, city.owner, city.production, spawn.id);
-        else {
+        if (spawn) {
+          const unit = addUnit(state, city.owner, city.production, spawn.id);
+          if (unit.kind === 'merchant') unit.homeCityId = city.id;
+        } else {
           completed = false;
           city.progress = product.cost;
         }
@@ -1010,11 +1113,14 @@ export function endTurn(state: GameState): void {
     unit.moves = deployed(unit) ? unitMoves(unit) : 0;
   }
   for (const relation of state.relations) if (relation.trade > 0) relation.trade--;
+  tickDiplomacy(state);
+  tickTrade(state);
   for (const player of state.players.slice(1))
     if (state.cities.some((c) => c.owner === player.id)) aiTurn(state, player.id);
   state.turn++;
   for (const unit of state.units.filter((u) => u.owner === 0 && deployed(u)))
     reveal(state, state.tiles[unit.tile], unit.kind === 'scout' ? 3 : 2);
+  cleanTradeRoutes(state);
   cleanResourceAssignments(state);
   checkVictory(state);
   if (state.winner === null && tickAge(state))

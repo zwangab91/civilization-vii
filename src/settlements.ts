@@ -11,6 +11,8 @@ import {
 } from './catalog';
 import { distance, neighbors } from './hex';
 import { governanceYields, settlementLimit } from './governance';
+import { importedResources, tradePath } from './trade';
+import { warWeariness } from './diplomaticSystems';
 
 export const TOWN_FOCUSES: { id: TownFocus; name: string; icon: string; description: string }[] = [
   {
@@ -239,7 +241,10 @@ export function resourceSlots(state: GameState, city: City) {
   );
 }
 export function availableResources(state: GameState, owner = 0) {
-  return state.tiles.filter((t) => t.owner === owner && t.resource && t.district === 'rural');
+  const imports = importedResources(state, owner);
+  return state.tiles.filter(
+    (t) => (t.owner === owner || imports.includes(t)) && t.resource && t.district === 'rural',
+  );
 }
 export function assignResource(
   state: GameState,
@@ -277,6 +282,7 @@ export function settlementHappiness(state: GameState, city: City) {
   const p = state.players[city.owner],
     excess = Math.max(0, state.cities.filter((c) => c.owner === p.id).length - settlementLimit(p));
   let happiness = 8 - city.population - excess * 5 - (city.kind === 'town' ? 0 : 1);
+  happiness -= warWeariness(state, city.owner);
   if (city.buildings.includes('monument')) happiness += 3;
   if (city.buildings.includes('temple')) happiness += 4;
   if (city.focus === 'military') happiness += 4;
@@ -344,7 +350,8 @@ export function suppliedCity(state: GameState, town: City): City | undefined {
       (c) =>
         c.owner === town.owner &&
         c.kind === 'city' &&
-        distance(state.tiles[c.tile], state.tiles[town.tile]) <= 8,
+        distance(state.tiles[c.tile], state.tiles[town.tile]) <= 8 &&
+        !!tradePath(state, town, c, town.owner, 8),
     )
     .sort(
       (a, b) =>
