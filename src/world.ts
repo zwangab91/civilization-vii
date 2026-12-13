@@ -331,7 +331,10 @@ export class World {
   }
   buildUnits() {
     clearGroup(this.unitGroup);
-    if (this.artReady) buildArmies(this.state, this.art, this.unitGroup);
+    if (this.artReady)
+      this.renderer.domElement.dataset.unitModels = JSON.stringify(
+        buildArmies(this.state, this.art, this.unitGroup),
+      );
   }
   buildRoutes() {
     clearGroup(this.routeGroup);
@@ -456,6 +459,12 @@ export class World {
     this.hexGrid = !this.hexGrid;
     const grid = this.terrainGroup.getObjectByName('grid');
     if (grid) grid.visible = this.hexGrid;
+    this.moved = true;
+  }
+  setCinematic(enabled: boolean) {
+    this.selectionGroup.visible = !enabled;
+    this.borderGroup.visible = !enabled;
+    this.routeGroup.visible = !enabled;
     this.moved = true;
   }
   private animate = () => {

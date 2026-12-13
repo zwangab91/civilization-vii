@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { developedCity } from './visual-fixtures';
+import { developedCity, unitShowcase } from './visual-fixtures';
 import { architecture } from '../src/rendering/settlements';
+import { formation, unitArtwork } from '../src/rendering/units';
+import { UNITS, type UnitKind } from '../src/catalog';
 
 const root = resolve('public/assets/0ad');
 const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'));
@@ -51,6 +53,34 @@ test('vendored art has a pinned license/provenance and valid geometry/texture bi
   for (const [name, path] of Object.entries(manifest.terrain))
     if (name.endsWith('normal')) assertOpaqueDataMap(path as string);
   assert.ok(total < 25_000_000, `Model budget exceeded: ${total}`);
+});
+
+test('deployed roles select complete assets and naval/embarked units remain distinct', () => {
+  for (const kind of Object.keys(UNITS) as UnitKind[]) {
+    const art = unitArtwork(kind);
+    assert.ok(manifest.models[art.model], `${kind} must have a vendored model`);
+    assert.ok((art.width ?? art.height ?? 0) > 0);
+    const positions = formation(art.count, art.spacing);
+    assert.equal(positions.length, art.count);
+    assert.ok(positions.every(([x, z]) => Math.hypot(x, z) < 0.8));
+    assert.ok(Math.abs(positions.reduce((sum, p) => sum + p[0], 0)) < 1e-8);
+    assert.ok(Math.abs(positions.reduce((sum, p) => sum + p[1], 0)) < 1e-8);
+  }
+  const roles: UnitKind[] = [
+    'scout',
+    'archer',
+    'cavalry',
+    'siege',
+    'merchant',
+    'galley',
+    'frigate',
+  ];
+  assert.equal(new Set(roles.map((kind) => unitArtwork(kind).model)).size, roles.length);
+  assert.equal(unitArtwork('settler', true).model, 'transport');
+  assert.notEqual(unitArtwork('galley', true).model, unitArtwork('frigate', true).model);
+  const scene = unitShowcase();
+  assert.equal(scene.units.length, 9);
+  assert.equal(scene.tiles[scene.units.find((u) => u.kind === 'settler')!.tile].terrain, 'ocean');
 });
 test('visual review cities remain valid saves and use distinct architectural families', () => {
   const worlds = ['aurelia', 'verdant', 'saffron'].map(developedCity);

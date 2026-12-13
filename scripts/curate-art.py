@@ -6,7 +6,7 @@ Only CC-BY-SA art is read. No game code is copied. Requires Pillow for browser t
 """
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -22,6 +22,8 @@ records = {}
 used_textures = set()
 
 def fetch(path):
+    if PurePosixPath(path).is_absolute() or '..' in PurePosixPath(path).parts:
+        raise ValueError(f'Art source path escapes its source directory: {path}')
     target = CACHE / path
     if not target.exists():
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -73,6 +75,49 @@ def actor_parts(actor, index=0, depth=0):
                 result.extend(actor_parts(name, depth=depth+1))
     return result
 
+def expanded_variant(variant):
+    base = []
+    if variant.get('file'):
+        inherited = ET.parse(fetch('variants/' + variant.get('file'))).getroot()
+        base.extend(expanded_variant(inherited))
+    return [*base, variant]
+
+def figure_parts(actor):
+    """Resolve one authored idle variant and retain its attachment hierarchy."""
+    parts = []
+    def visit(name, parent=None, attachment='root', inherited_pose=None, depth=0):
+        if depth > 6:
+            raise RuntimeError(f'Attachment cycle/depth exceeded: {name}')
+        root = ET.parse(fetch('actors/' + name)).getroot()
+        if root.tag == 'qualitylevels':
+            root = next(a for a in reversed([*root.findall('actor'), *root.findall('inline')]) if a.find('group') is not None)
+        active = [v for group in root.findall('group') for v in expanded_variant(group.find('variant'))]
+        meshes = [v.findtext('mesh') for v in active if v.find('mesh') is not None]
+        if not meshes:
+            raise RuntimeError(f'No selected mesh for {name}')
+        textures = {t.get('name'): t.get('file') for v in active for t in v.findall('./textures/texture')}
+        if 'baseTex' not in textures:
+            raise RuntimeError(f'Missing texture for {name}')
+        idle = next((a for v in active for a in v.findall('./animations/animation') if a.get('name', '').lower() == 'idle'), None)
+        pose = str(fetch('animation/' + idle.get('file'))) if idle is not None else inherited_pose if attachment == 'root' else None
+        part = {'actor': name, 'mesh': str(fetch('meshes/' + meshes[-1])), 'texture': texture(textures['baseTex']),
+                'alpha': False, 'posed': True, 'pose': pose, 'parent': parent, 'attachment': attachment}
+        if attachment == 'loaded-projectile':
+            part['scale'] = 0.22
+        if textures.get('normTex') not in (None, 'default_norm.png'):
+            part['normal'] = texture(textures['normTex'])
+        if textures.get('aoTex'):
+            part['ao'] = texture(textures['aoTex'])
+        index = len(parts)
+        parts.append(part)
+        props = {p.get('attachpoint'): p.get('actor', '') for v in active for p in v.findall('./props/prop')}
+        for socket, child in props.items():
+            if not child or socket == 'projectile' or any(tag in child for tag in ('particle/', 'decals/', 'garrison', '_water.', '_wake.')):
+                continue
+            visit(child, index, socket, pose, depth+1)
+    visit(actor)
+    return parts
+
 selection = []
 def model(id, actor, index=0): selection.append({'id': id, 'parts': actor_parts(actor, index)})
 for style, folder, house_count in [('roman','romans',4),('han','han',4),('desert','ptolemies',3)]:
@@ -95,6 +140,16 @@ model('grass', 'props/flora/grass_field_lush_short.xml')
 model('soldier', 'campaigns/units/mace_soldier.xml')
 model('commander', 'campaigns/units/mace_alexander.xml')
 model('galley', 'structures/romans/bireme.xml')
+for id, actor in {
+    'scout': 'units/athenians/infantry_javelinist_b.xml',
+    'archer': 'units/athenians/infantry_archer_b.xml',
+    'cavalry': 'units/athenians/cavalry_javelinist_b_m.xml',
+    'catapult': 'units/athenians/siege_rock.xml',
+    'merchant-cart': 'units/athenians/trader.xml',
+    'transport': 'structures/romans/merchantman.xml',
+    'sailing-warship': 'structures/athenians/trireme.xml',
+}.items():
+    selection.append({'id': id, 'parts': figure_parts(actor)})
 
 terrain = {}
 for id, path in {
@@ -116,7 +171,7 @@ manifest = {
   'author': 'Wildfire Games', 'authorUrl': 'https://wildfiregames.com/',
   'license': 'CC-BY-SA-3.0', 'licenseUrl': 'https://creativecommons.org/licenses/by-sa/3.0/',
   'repository': 'https://github.com/0ad/0ad', 'revision': REVISION,
-  'modifications': 'Selected actor mesh parts converted from COLLADA to normalized, static GLB. Textures converted to WebP, limited to 1024px (512px for separate AO atlases). Optional decorative props omitted. Materials adapted for Three.js. Derivatives retain CC-BY-SA-3.0.',
+  'modifications': 'Selected actor meshes converted from COLLADA to normalized, static GLB. Unit idle poses and weighted skin are baked; equipment is placed at source sockets. Loaded siege ammunition is resized. Textures converted to WebP with opaque material data and foliage transparency, limited to 1024px (512px for separate AO atlases). Optional effects omitted. Materials adapted for Three.js. Derivatives retain CC-BY-SA-3.0.',
   'models': {m['id']: {'file': f"models/{m['id']}.glb", 'actors': sorted(set(p['actor'] for p in m['parts']))} for m in selection},
   'terrain': terrain, 'sources': list(records.values()),
 }

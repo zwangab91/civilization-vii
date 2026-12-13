@@ -10,6 +10,7 @@ The active objective is functional parity with Civilization VII using original i
 - [x] Diplomacy and commerce foundation: influence-funded agreements, alliances, sanctions, war support and weariness, incoming AI offers, merchants, map routes, imported resources, blockades, plunder and traversable town supply.
 - [x] Independent-power foundation: discovery, protected territory, influence missions, contested suzerainty, patron bonuses, temporary levies, incorporation, hostile garrisons, AI participation and version-2 migration.
 - [x] First authored-art integration: licensed historical buildings, foliage, rocks, figures and terrain maps; continuous textured ground; close-up camera and cinematic controls.
+- [x] Historical unit identities: posed scouts/bowmen, mounted cavalry, catapults, trade carts, transports and sailing warships; equipment sockets and centered formations.
 - [ ] Visual fidelity: modern architecture, distinct and animated unit classes, natural rivers/coasts, weather, richer effects and reference-by-reference comparison. This remains the immediate user priority.
 - [ ] Religion foundation: founding, beliefs, religious units, conversion, AI spread and age-specific objectives.
 - [ ] World interaction: deeper independent-power actions and mobile armies, distant-land objectives, third-party diplomatic coalitions and deeper route infrastructure.

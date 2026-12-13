@@ -12,6 +12,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 import numpy as np
+from posed_collada import read_scene as read_posed_scene
 
 def floats(text): return np.fromstring(text or '', sep=' ', dtype=np.float64)
 
@@ -95,8 +96,34 @@ job=json.loads(Path(sys.argv[1]).read_text()); out=Path(job['output'])
 manifest=json.loads((out/'manifest.json').read_text())
 for model in job['models']:
     meshes=[]
+    scenes=[]
+    transforms=[]
     for part in model['parts']:
-        for mesh in read_scene(part['mesh']): meshes.append((mesh,part))
+        if not part.get('posed'):
+            for mesh in read_scene(part['mesh']): meshes.append((mesh,part))
+            continue
+        scene = read_posed_scene(part['mesh'], part.get('pose'))
+        parent = part.get('parent')
+        placement = np.eye(4)
+        if parent is not None:
+            placement = transforms[parent].copy()
+            socket = part['attachment']
+            if socket != 'root':
+                # The source actor distinguishes a loaded stone from the fired projectile.
+                if socket == 'loaded-projectile' and socket not in scenes[parent].sockets:
+                    socket = 'projectile'
+                if socket not in scenes[parent].sockets:
+                    raise ValueError(f"Missing socket {socket} on {model['parts'][parent]['actor']}")
+                placement = placement @ scenes[parent].sockets[socket] @ np.linalg.inv(scene.axis)
+        if part.get('scale'):
+            placement = placement @ np.diag([part['scale']]*3 + [1])
+        scenes.append(scene)
+        transforms.append(placement)
+        for mesh in scene.meshes:
+            mesh['p'] = (placement @ np.column_stack([mesh['p'], np.ones(len(mesh['p']))]).T).T[:,:3]
+            mesh['n'] = (np.linalg.inv(placement[:3,:3]).T @ mesh['n'].T).T
+            mesh['n'] /= np.maximum(np.linalg.norm(mesh['n'], axis=1, keepdims=True), 1e-8)
+            meshes.append((mesh,part))
     points=np.concatenate([m['p'] for m,_ in meshes]); lo=points.min(axis=0); hi=points.max(axis=0)
     width=max(hi[0]-lo[0],hi[2]-lo[2]); origin=np.array([(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2])
     doc={'asset':{'version':'2.0','generator':'Empires of Earth static COLLADA converter','copyright':'Wildfire Games — CC-BY-SA-3.0'},'scene':0,'scenes':[{'nodes':[]}],'nodes':[],'meshes':[],'accessors':[],'bufferViews':[],'buffers':[]}

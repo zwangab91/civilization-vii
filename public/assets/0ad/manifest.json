@@ -5,7 +5,7 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
   "repository": "https://github.com/0ad/0ad",
   "revision": "61a3b9507d974084e6badb88a0826bd89a6d5b8b",
-  "modifications": "Selected actor mesh parts converted from COLLADA to normalized, static GLB. Textures converted to WebP, limited to 1024px (512px for separate AO atlases). Optional decorative props omitted. Materials adapted for Three.js. Derivatives retain CC-BY-SA-3.0.",
+  "modifications": "Selected actor meshes converted from COLLADA to normalized, static GLB. Unit idle poses and weighted skin are baked; equipment is placed at source sockets. Loaded siege ammunition is resized. Textures converted to WebP with opaque material data and foliage transparency, limited to 1024px (512px for separate AO atlases). Optional effects omitted. Materials adapted for Three.js. Derivatives retain CC-BY-SA-3.0.",
   "models": {
     "roman-house-0": {
       "file": "models/roman-house-0.glb",
@@ -290,6 +290,99 @@
       "actors": ["structures/romans/bireme.xml"],
       "triangles": 6701,
       "height": 0.27870566957115184
+    },
+    "scout": {
+      "file": "models/scout.glb",
+      "actors": [
+        "props/units/heads/new/head_thrace.xml",
+        "props/units/shields/pelta_a_back_wicker.xml",
+        "props/units/shields/pelta_thra_basic.xml",
+        "props/units/shields/props/handgrip_leather_01.xml",
+        "props/units/weapons/blades/jav_blade.xml",
+        "props/units/weapons/jav.xml",
+        "props/units/weapons/jav_ammo.xml",
+        "props/units/weapons/jav_loaded.xml",
+        "units/athenians/infantry_javelinist_b.xml"
+      ],
+      "triangles": 1626,
+      "height": 1.772446236865595
+    },
+    "archer": {
+      "file": "models/archer.glb",
+      "actors": [
+        "props/units/heads/new/head_hele_b.xml",
+        "props/units/helmets/headband_generic.xml",
+        "props/units/quiver_greek_back.xml",
+        "props/units/quiver_greek_back_arrows.xml",
+        "props/units/weapons/arrow_back.xml",
+        "props/units/weapons/bow_short.xml",
+        "units/athenians/infantry_archer_b.xml"
+      ],
+      "triangles": 1552,
+      "height": 1.534704949086489
+    },
+    "cavalry": {
+      "file": "models/cavalry.glb",
+      "actors": [
+        "props/horse/cav_rein_leather.xml",
+        "props/horse/horse_hair_tail_black_brown.xml",
+        "props/units/capes/rider/cape_med_player.xml",
+        "props/units/heads/new/head_hele_b.xml",
+        "props/units/helmets/hele_straw_01.xml",
+        "props/units/weapons/blades/jav_blade.xml",
+        "props/units/weapons/jav.xml",
+        "props/units/weapons/jav_ammo.xml",
+        "units/athenians/cavalry_javelinist_b_m.xml",
+        "units/athenians/cavalry_javelinist_b_r.xml"
+      ],
+      "triangles": 4048,
+      "height": 0.8987274449949416
+    },
+    "catapult": {
+      "file": "models/catapult.glb",
+      "actors": ["props/units/weapons/rock.xml", "units/athenians/siege_rock.xml"],
+      "triangles": 610,
+      "height": 0.467294659419353
+    },
+    "merchant-cart": {
+      "file": "models/merchant-cart.glb",
+      "actors": [
+        "props/horse/chest_colorband_trader.xml",
+        "props/horse/horse_hair_tail_black_brown.xml",
+        "props/special/eyecandy/barrel_a.xml",
+        "props/special/eyecandy/crate_a.xml",
+        "props/units/heads/new/head_hele_e.xml",
+        "props/units/helmets/hele_straw_01.xml",
+        "props/units/weapons/trader_staff.xml",
+        "units/athenians/trader.xml",
+        "units/hellenes/trader_h.xml",
+        "units/hellenes/trader_r.xml"
+      ],
+      "triangles": 4592,
+      "height": 0.4735796589068275
+    },
+    "transport": {
+      "file": "models/transport.glb",
+      "actors": ["props/structures/romans/merchant_sail.xml", "structures/romans/merchantman.xml"],
+      "triangles": 5354,
+      "height": 0.6870557044265238
+    },
+    "sailing-warship": {
+      "file": "models/sailing-warship.glb",
+      "actors": [
+        "props/structures/athenians/trireme_main_sail.xml",
+        "props/structures/hellenes/ship_oar_left.xml",
+        "props/structures/hellenes/ship_oar_right.xml",
+        "props/structures/hellenes/ship_oar_short_down_left.xml",
+        "props/structures/hellenes/ship_oar_short_down_right.xml",
+        "props/structures/hellenes/ship_oar_short_middle_left.xml",
+        "props/structures/hellenes/ship_oar_short_middle_right.xml",
+        "props/structures/hellenes/trireme_blanket.xml",
+        "props/structures/hellenes/trireme_fore_sail.xml",
+        "structures/athenians/trireme.xml"
+      ],
+      "triangles": 10102,
+      "height": 0.4170928452893149
     }
   },
   "terrain": {
@@ -1086,6 +1179,646 @@
     {
       "path": "binaries/data/mods/public/art/textures/skins/structural/ao/rome_bireme.png",
       "sha256": "2e3443bc4365d6fd1f9af3adcd1ec2f0d725bf21229e8ce8d592e62c8e2cd6db"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/athenians/infantry_javelinist_b.xml",
+      "sha256": "250f898e5e4acf50b13145d0caa9e3749d82925ece4f35d6e7f685c678374e01"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/biped/base_skirmisher_fast.xml",
+      "sha256": "192eebd8aa6cc7471ed47391ded51e5931e42554dea3b49ee0f76a06996d08f2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/biped/infantry/javelinist/idle_ready.dae",
+      "sha256": "6eefee570f8878b0553a8986c883ef014f76b0238586372433283afbfc50ec05"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/new/m_armor_tunic_short.dae",
+      "sha256": "9c8164ab958933dd0116c4154d18bb11640c321364eb3c7794c99908abc15319"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/skeletal/thrac/tunic_basic_01_01.png",
+      "sha256": "847af58313586b80738e7bc8845ce6c4502ee37d4f7863747bfb43c289b1e5ae"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/heads/new/head_thrace.xml",
+      "sha256": "a4375056b794e919c6ff4aff9e8a67472eed0d57ce8862a53c695c64fd74c7ab"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/new/head_beard_small.dae",
+      "sha256": "7952cd6cd4149beabb12bb7311054040fa6ac67b3eeddee4587437392eefdadd"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/head/celt_c.dds",
+      "sha256": "a4331369874bf8ee13586c217420eef8725d763c09e831b5cc48ad2e67a88eab"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/shields/pelta_thra_basic.xml",
+      "sha256": "78b677b1d617aaadc336c603177eaddfce436d263e34b8682f6ca2f5ce66c196"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/shields/pelta_a_cow_01.xml",
+      "sha256": "70092ebeab9c24cdf47a1637439ebd896cf9d3735d8d23d25b19c191c85c2a92"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/shields/pelta_a_base.xml",
+      "sha256": "63b926a817a5737f73a883eb43ac40f1dc971bb892e9f38160eb0d29f5f127e7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/shield/pelta_front_a.dae",
+      "sha256": "2a1e5410355b4889074c83832da05e22042c71f74baf8dfe5aa2759ea3f33d93"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/shield/pelta_cow_skin_01.png",
+      "sha256": "b2143e18f2abdbec01719d9e08a2077415179499d9438bd0d74e00b647d410ac"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/shield/pelta_a_norm.png",
+      "sha256": "005df3504b9464051bd771303b9cb49e8fdfce1980b71a17ba55bc363e5ec5f2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/shields/props/handgrip_leather_01.xml",
+      "sha256": "9ed1515a5a7daf0b5253582fcef9bf64685251946e7580f08ec87d347edf9a28"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/shields/aspis_handgrip_bronze_01.xml",
+      "sha256": "8459b72a2482daca68823467b6316fe1f61b0686456cc304cd9a79e5ba8a0412"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/shield/props/handgrip_leather_01.dae",
+      "sha256": "31fa4be2011ea37c2453595a8f51b442e76632dae7dbf3e3844af109f17234c3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/shield/handgrips_01_bronze.png",
+      "sha256": "aa51e63ea88950d79ac030a6d9958653bcf4753f14b2e20fc439e47972f1f22d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/shield/handgrips_01_norm.png",
+      "sha256": "386ce538d972a7ee2f88d17b29fb18cf2d302baf00eb34dc1c1b37ac41587e3f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/shields/pelta_a_back_wicker.xml",
+      "sha256": "2052091b1375640ed82027821e460050d488c1effefc4b473cec6ce44aa318bc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/shields/pelta_a_back_wicker_01.xml",
+      "sha256": "030703fe616a7cb63e7462e2f7d86f0f1cb039bbbd24217c6fe7be552a6bc7ad"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/shields/pelta_a_back_wicker_base.xml",
+      "sha256": "b11c23df417ba7f500d7acab3d3c1e80f7647a95577266263663663d2e78537d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/shield/pelta_back_a.dae",
+      "sha256": "ea291bc4642b7bfccf812d34f06d58d2e348420a11b978e109c0841688c193f7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/shield/pelta_a_wicker_04.png",
+      "sha256": "3c0aa680ce46c1ff1fa06452e7ef78b2a04afc19092555e2f73eca59a5ff903b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/shield/pelta_a_wicker_norm.png",
+      "sha256": "db65ff94595635035da882f7841b6e190d799f0ae267b7dc6e21248f2e26ce31"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/jav_loaded.xml",
+      "sha256": "06fc7ec4f3f02d4b2a10493e9312fe1241f05be457f43af944a1e45041676d49"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/weap_javelin_shaft_loaded_a.dae",
+      "sha256": "6c22e3eae6bcd86dcdb1a759f20c5954ca19f3742fe08fdf99cb53bd395299b0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/prop_weap.dds",
+      "sha256": "761a9987655353d96cf5093d3d713a62dca98f5f605c8fef52311eac0b3a1bde"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/blades/jav_blade.xml",
+      "sha256": "b3e444b28e57c7e34d936fad4d9324b57d66df6b02e34f6f7355108f4b20ad7b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/jav_blade.dae",
+      "sha256": "3eea7bfb38c6efef3582f813214b7f3993dc0ee7dec0e98d8ec755222974a726"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/jav_ammo.xml",
+      "sha256": "e09a9cbd461d4216d203a52e8bfbd02a30d7c67abf18554026fcf003671b0ecf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/weap_javelin_shaft_quiver.dae",
+      "sha256": "198e9be2be94c0c69a7de4add88ff16fa48ee1a788822be419d2c8460089db3a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/jav.xml",
+      "sha256": "1f3d156eb82cac9bac726d7e9e99ec0d9e1ae9f35a7c40aa0245a82cabbdffbf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/weap_javelin_shaft_a.dae",
+      "sha256": "7298346b824042b714cbe852c465136f3ad1e07e4a0286d969188b37ee805300"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/athenians/infantry_archer_b.xml",
+      "sha256": "0bfc2187fdd6809c67f05ab5bd5d34cb36f6200ee0f58c6aa2dc900dc76bbf9b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/biped/base_archer_relax.xml",
+      "sha256": "5d674ea8c6f346d8348b4d3d765226fc830810d0ef23178aa2fd7a5836fd0551"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/biped/infantry/archer/idle_relax_01.dae",
+      "sha256": "e0e9e1e81f05a700fbd93718fffe158b0ff2c8caa326b818226533be2c0bd038"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/new/m_tunic_short.dae",
+      "sha256": "749666d1046f4a0f2b3f42fed0715ecc3bd5a00a8514acfb521a0b3dd3e93e98"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/skeletal/hele/tunic_01_01.png",
+      "sha256": "5c4b700f759041bfc911bcccb6bdd6fd4afb0bdd9482fb1706b28ea3db73425e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/heads/new/head_hele_b.xml",
+      "sha256": "4956b46a80ad1ab4fcebd05ac361fad08887c25565681bca29f92a757b3e28a0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/new/dude_head.dae",
+      "sha256": "cd9b853b175feb8d89ada520ca5079edfa2de8e9aa20292c1d0ad3366740795e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/head/hele_a.dds",
+      "sha256": "a31c83a6066ded08fe863767798e8cbdcafca2301532ed01ba01d5135d1e6849"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/helmets/headband_generic.xml",
+      "sha256": "b8a2c2211d52830d9950299b56e8f7b68bdc19b301b36607505545c0f599b70b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/helmet/han_bandana.dae",
+      "sha256": "8602a95ef0f9b9359a21c7cb2e8613719e537e075d7613a7c535106ac1cc099b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/helmets/han_bandana.png",
+      "sha256": "1480bc77daa1e29fb343277baaadae8a2afeff180260c68f32ca85f489365ad3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/helmets/han_bandana_norm.png",
+      "sha256": "5701ee788e2c3cd5216e65e3580e8f8a06828ac87612600dcd21d546ff1690c1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/arrow_back.xml",
+      "sha256": "9d4a13d599b999f330999c7f250565ee9b6191e259baac521c7d8b96cf3fa538"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/weap_arrow_back.dae",
+      "sha256": "d51dc687e1266873ac91cf5727ed6b7c75c7f07bc3aa2eb65a299408a90cea47"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/bow_short.xml",
+      "sha256": "d6f4f54e4f9e292aee05a3bf040abb13793e746527a1d216a429960004425cc4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/weapons/bow_greek.dae",
+      "sha256": "13eb54e1c4c7edc882964c1d69e0bddd415531c8421b25716ceae618fda4b6a2"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/spart_sail_a.png",
+      "sha256": "c03027fcc0bd88c92344b5ed1336eb2bd1aede4ca0dbf5da2ea919e13d3b8652"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/quiver_greek_back.xml",
+      "sha256": "72a285b7bd81eb17789d6e6b5aa6fc4337a48210b54a0dbfe96f60d6aa2ab635"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/quiver_greek_back.dae",
+      "sha256": "a2558b76f819e0b22dd9a3bc6aa2a386bda7e469c252cf718f71c7191d645caf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/quiver_greek_b.png",
+      "sha256": "aeccc8c411c7e052b962850238e1926576e047826019d4d82bc91b248980ddc0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/quiver_greek_b_norm.png",
+      "sha256": "e36ce4981c1e63b0a3caf2a8c9986c2681c902ff8ec738983b93be291b50c9dc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/quiver_greek_back_arrows.xml",
+      "sha256": "aadda669246b53b664e25a705eb97dca4d04433e062a226d1ccaa4bf8b3fc34c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/quiver_greek_back_arrows.dae",
+      "sha256": "438cd58ac4f7d0474c72e989460a69355da69dcf1a3b622bbcba90f76f76c9e5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/athenians/cavalry_javelinist_b_m.xml",
+      "sha256": "fac7720bd4b27bfa8e2cc8721ef1052b12d87771ef600b8228bb795597551413"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/horse/brown.xml",
+      "sha256": "b93316bd1e0ba6bff2778895982cf2db3909273729b28101959c9e3130655fd8"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/horse/base.xml",
+      "sha256": "19402f08e2abe7c32ad402dca0a67c10c49da22eda9a5c7404d2ea548457c5d7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/base_horse_javelin.xml",
+      "sha256": "9d9f96c1b859bb5f784f582ee0fe01323882ee4c55157a5c4fd85dbf731eb353"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/quadraped/horse_idle_01.dae",
+      "sha256": "2e3fdacf89b2888c616971627a7dc24eaae47bda966bf4de76d8d13bd5b620bd"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/horse_tessalian.dae",
+      "sha256": "4f59ed0093a1336fde75890a7d24cde55c701af33d36bb77fb02b88d6f1d0e55"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/skeletal/horse_brown.png",
+      "sha256": "3e6549478bfd81305dce532714808038a7341194150b4a80ba0d4301b7189c2a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/skeletal/horse_norm.png",
+      "sha256": "7095a26efdc09c1cd1fb9980697bd7ec376bd5de715671b246ab334806128448"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/athenians/cavalry_javelinist_b_r.xml",
+      "sha256": "dd906cd06fdfe6f86fbd7002eb62938e3821f48cd8d05a497c597a05752f1b9c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/biped/rider/cavalry/base_javelin_relax.xml",
+      "sha256": "8c30e48a676c69bb2bfe2a6b54cb97770393ef5e0e76227c8e4c3041ebb87d5e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/biped/rider/cavalry/javelin/idle_relax_01.dae",
+      "sha256": "f52082a82e3c33507dfce093e136f7e91b1af60e319a4e0e7bb76017f0075d44"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/skeletal/athen/tunic_01_01.dds",
+      "sha256": "0d81dc9c36795bd668acadc29a59418382a637ab176e4eef61ea5ff3f8a30592"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/helmets/hele_straw_01.xml",
+      "sha256": "d7450222e1f68d3b7fbd7a874005abdf8ada829dc983debadf680cae7d6cab80"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/helmet/hele_straw_01.dae",
+      "sha256": "fa7feea9c9cd8f9eeb9e5aa7b7df6c782cd04beeeff875779a00f6be509ba078"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/helmet/hele_straw_01.png",
+      "sha256": "4189d7281dadc4b87099baeeead511556ac3ed355a01efbfdf141e630c3651e5"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/helmet/hele_straw_01_norm.png",
+      "sha256": "7fd1005f8e35a565be6a964aa0dffa3cd61ae3fc1ce2af80e75e03852237fa95"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/capes/rider/cape_med_player.xml",
+      "sha256": "4d20fc2c26e4c0ca34773fff3faabda82395046d11e66f7b3ca9fc927404617c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/biped/rider/cavalry/base_spearman_2h_fast_ready.xml",
+      "sha256": "82e0c76f3e0a12d98955585e7989e81f13201d4a3e912c2e173fa32ddfb4b510"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/biped/rider/cavalry/spearman/idle_relax_2h_01.dae",
+      "sha256": "4dadd21d3e73b19b37aa5d765d7b7328927670e2d699fac0c5d44b6564ed26c3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/new/capes/cape_hd_medium.dae",
+      "sha256": "da4957cb010420888a1432106f2d24aabd73f22b9639fd8181bb7b4aab85ab4f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/cape_hd.dds",
+      "sha256": "015695f17334b5439bdbf85ab19a15ab67c29f75f8030446aaaa23efc815d373"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/horse/cav_rein_leather.xml",
+      "sha256": "089a542f49dc674ee5b877aee329e6c8c3efd9c9174aafc7b3fadfdf67dfe5bc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/base_horse_javelin_fast.xml",
+      "sha256": "0798d0e187699d8445dbb12aecff9a36ffcb0a16b24d1bc7a1a7183685d1f8d7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/horse/rein_01.dae",
+      "sha256": "13ad1621d63d8a7ea01f9208df2b1cb821eaa8f5283917354b01e4b1cd5dd8a1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/horse/head_straps.png",
+      "sha256": "cd0204b5828c164ae324ac4397db32ded6b21035b7af16a4a74781a32d96ebc6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/horse/head_straps_norm.png",
+      "sha256": "21214d7613d06c25838379747eb6a665f606a1c9de010be4ad0fde6c590b915b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/horse/horse_hair_tail_black_brown.xml",
+      "sha256": "5414878ea06567cbe1528cc614350f4b99d7207f6ac5ccd97512d017483a500f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/horse/props/hair_brown.xml",
+      "sha256": "4e8431524522857c0ea7bd672e5cd05807bf69b62eae0de148d16619da391428"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/horse/props/hair_base.xml",
+      "sha256": "187b19d65e730d463e7cad235c788834630283a94d7fb1cdb582f0571d290275"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/horse/hair_tail_01.dae",
+      "sha256": "072888a3c60ed59d5f802f155110e37ca090627533c88f57ba6785b649f384c9"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/horse/hair_brown.png",
+      "sha256": "5f96f126a9d1c56b62861156658d807e6efcb320cd7bc0b31ce5f1afa04fb42c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/horse/hair_norm.png",
+      "sha256": "a37d8b6262d9f1a693ee79911b65665a7606e91e4d755fb5b10619308cfb0f07"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/athenians/siege_rock.xml",
+      "sha256": "10a578eae951edadcbbb5abfb04d2bc6f7d118069d4b224ae4b34d585d76efc6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/mechanical/hele_lithobolos_idle.dae",
+      "sha256": "aa49d126cc27c92e4dd798a837bd82c4aec18c796859cbdd6bab282b5b5c96d4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/hele_lithobolos.dae",
+      "sha256": "ac1733376b7784b8a506a2da0f837d77c7f4986d8d56010ef2f1b2cfab7ae3ed"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/hele_siege.dds",
+      "sha256": "89a3baaa7998d122b42b40a406100243ba5870a1fbf986d2ac96e19179ca3ac6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/rock.xml",
+      "sha256": "44fae7c1689ee56fee8447277058ba84ef8114cd07de7c6977c6174e8d381097"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/onager_projectile.dae",
+      "sha256": "87fa59348ff4605dbd6c94d3cf0bf5ca227dd915a2717ba191a8918935998709"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/gaia/stone_temperate_granite.dds",
+      "sha256": "2e12611d1c991b413d696ce86f891fe023308ab830998dd4342882dec2a14f9c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/athenians/trader.xml",
+      "sha256": "739bc470a47687e8c19c400e34dad15a6c70c89ea7aa413aa6181116990c653a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/mechanical/trader_cart_idle.dae",
+      "sha256": "82d498bcf83c3a72964812b79f17be3e6b6e122138635e536c2fac5ef902668d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/trader_cart.dae",
+      "sha256": "e05e0c89104e4fad6e547fe3896f8eece101375bf7f7de43d77a71f70ca12321"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_ram.png",
+      "sha256": "e5c8aeb372370eaaede2ef2d1bafddf30eac7051bcc2ce7b8b893a4d46df3095"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/hellenes/trader_h.xml",
+      "sha256": "2575bcb847fae106624c9819fa32fbefd0df2bc43e262ece5157bda243af5f0b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/quadraped/base_horse_trader.xml",
+      "sha256": "202097c91a15b8ebce49deb8c2f860457e97eb4264e87a9ab16db3d0ebd6d5ec"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/horse/chest_colorband_trader.xml",
+      "sha256": "fd298956af125fb8ec9f497742a87b1d21e6becb2b218b225c3f8158ed9fef6e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/horse/chest_colorband_01.dae",
+      "sha256": "e97f78c7e24e629d7b9dd78820f6021060f1a3b1bcf204b43196f45989c71502"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/horse/peytral_iron_03.png",
+      "sha256": "9ac8298aca08acd84877fffd4e8074c4cd044458ab45ef528c280fa13cb3f357"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/horse/peytral_norm.png",
+      "sha256": "a726b2830764651f85d3ed9824c233f2cf87745e3ed123935a1d8155e13080fe"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/units/hellenes/trader_r.xml",
+      "sha256": "9bb2f50ef17eb99bb30fab0fceb36158604c0fc33c68799621d1a2c3ca0a1592"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/biped/base_trader.xml",
+      "sha256": "e575750c80fc21c0604e4dde007823a70393d596aceb934ea4a107e319f8b998"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/biped/citizen/idle_relax_h_f.dae",
+      "sha256": "0f6c38ab0d93ae01e97160af25ee597f8794ea336282af28ae289d75dc51789b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/skeletal/new/m_dress.dae",
+      "sha256": "dfb5e5e06b72e6b06fd8788260e104dbdffd7019c11faf89ebde1b64bfcbfd5e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/skeletal/hele/trader_01.dds",
+      "sha256": "0d20ed1424cfa1ab97bb646f95399098779191397126d906edbc0654e0e460b9"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/heads/new/head_hele_e.xml",
+      "sha256": "bbafc27b9ac75671e3c7f95b5c49cd64b4ed6feb0cdb0462aee107d4d5704301"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/head/hele_e.dds",
+      "sha256": "c029601221ce42cf1272491b7cba7c5103803d3b1eddbd24b60cfedf7b109dda"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/units/weapons/trader_staff.xml",
+      "sha256": "a3ed2a59299cf86593621a8cdb3224ffd3fa86898d2ca2c31703bc8d7c7af679"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/trader_staff.dae",
+      "sha256": "c551d8be2e14fc3f808bff9ee35ab91e9ef0ee7216f688fdede839c4e5562e7f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/special/eyecandy/crate_a.xml",
+      "sha256": "77fb464b987a7b755cf3deb2a92fe418957fb7491e3b96aab1681c65cf19d83f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/wrld_crate_a.dae",
+      "sha256": "ab75d9969ef5ddc13b65fe3d93902b234a793d38f74af658c69aa21354aae3f6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/celt_prop_1.png",
+      "sha256": "18b08b6c1d1d7991ac85e1540201929ad688dbcf1b8d4166f3388502c823ea39"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/celt_prop_1_norm.png",
+      "sha256": "77e5f8d3be4332541fb11c65435b5732b13d7bbcdf63e669268298bdbe4b1681"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/special/eyecandy/barrel_a.xml",
+      "sha256": "60c30ae78b2331dd1f39092f561401697e44a9eeec4fafa930ee89af1eb6d467"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/wrld_barrel_a.dae",
+      "sha256": "a086683871851c4ad23b58a9a32ea0ab324cac838bdd5b38eb5074573d7c66b6"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/romans/merchantman.xml",
+      "sha256": "9daa19e357e4b6b62af8c69e746168cf596308ec24910a8c1bf97b9b8fd972aa"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_merch_ship.dae",
+      "sha256": "621f6953e669d58d363d4a9a0a96947df878882ac3bb8714ce5fe6899e1e0f9d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/rome_merch_ship.png",
+      "sha256": "2b80c2fdc06a84a88a63dc4a068f0775462399d076b1ffade434af530c76a288"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/romans/merchant_sail.xml",
+      "sha256": "2bcdfda44747913425977e18b4f69252743037229865e49fd4ff13b7ec91b3e4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/rome_merch_ship_sails.dae",
+      "sha256": "d03211d89bd6481f52866fc026d5534bb0793d891f3388e21d01de55e1a88b8d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/sail_stripes_1.png",
+      "sha256": "0f91384a08ca86f0e15526dc47c7963c770c6e91ea0ee5df5c728782406aadb3"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/ptol_sail_norm.png",
+      "sha256": "2400745e4897177c24f4cc68ca21b6d556d17081e35ae6ec559a706345e91a14"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/structures/athenians/trireme.xml",
+      "sha256": "d34841b2a7cee5ff467176cb70e2e2f1f3ef117aa38084ffa41518f4b84efc92"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/others/ships/athen_trireme_oars.xml",
+      "sha256": "25cb7ae4b2bb8c588222998b672dd269d75e6ffd9d3807a23a256da7186cde8b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/structural/athen_ship_trireme.dae",
+      "sha256": "9bf97c789351dec2db03509c0ad95379895fadd1a27fac8a516f699cd7b800d1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/hele_trireme.png",
+      "sha256": "4c24930739e52d6948c6a930d4d2702411b013a8e3e85a692a7dbf02ba050e2b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/hele_trireme_norm.png",
+      "sha256": "3966310ba698a0bc1f1ccb82c127e99009b471144727bebba7c30b0daafd1d92"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/structural/ao/hele_trireme.png",
+      "sha256": "5cf5be0d339b5eb091fd29275b58106170d989a9dcd80003e2089006a29d782b"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/ship_oar_right.xml",
+      "sha256": "ae44afa07482094abe8cdb5df3bb393e0259c7fd5a462d055afd514c64f859a9"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/ship_oar_a_idle_r.dae",
+      "sha256": "44b9c6cbcde109d814c8f0272049e65870a94c8e80d9fe92bb9975220f817ddd"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ship_oar_a.dae",
+      "sha256": "101e3cfc87eff7e9640aead9e3168b48e0d525325f6e15138901aee83baf2216"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/ship_oar_short_down_right.xml",
+      "sha256": "1574b52c3af87019d969ca2fc6cfa393a6b96963e2a52f1b1461805cc2cdfb4f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/ship_oar_c_idle_r.dae",
+      "sha256": "e7237f72ff0fef19f40a9cdf90b2c2cbae5225f478f14498949e7d7108b9ccd4"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/ship_oar_b.dae",
+      "sha256": "36157fe42cad9fc336155c9d4113248bb37d0bce236ab43d7d80ea4eb017c915"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/ship_oar_short_middle_right.xml",
+      "sha256": "dc9bbfc3c410b8f2604f61d2a7858ddac6ed7d84d7b9b2a1eb2bd0e1c636f9fa"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/ship_oar_b_idle_r.dae",
+      "sha256": "7fec868eab293217c3745e5eae95929796c057bba7ff61eb2c14de37fd1ec07a"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/ship_oar_left.xml",
+      "sha256": "38a50063d0afade1dbb148b4fec8caf7bc6082f78b149a6aa8fc7c500197398e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/ship_oar_a_idle_l.dae",
+      "sha256": "d211c9f9ba29d5c0231c8947650772342771638a7d0c27e85bb1844b4955ee5e"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/ship_oar_short_down_left.xml",
+      "sha256": "cf172399b5310f892f534ab3f30beee420390b874190d4b9ff9d6c0efae337cc"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/ship_oar_c_idle_l.dae",
+      "sha256": "fc7a3bbc4cc5ca6355cd94084ca3af2e4b2806d9486b4cad0e6feb809f79847f"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/ship_oar_short_middle_left.xml",
+      "sha256": "fe942a0e39e0f619ab66b3b0b249bdbf68b3f1323fcbd5a08b3796a76e1bba2d"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/ship_oar_b_idle_l.dae",
+      "sha256": "82a4598579c5bd44b6975d6f041a72b73401530168fb07940144087b6178b1cf"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/athenians/trireme_main_sail.xml",
+      "sha256": "9f7279666c316d0218450ee8aa4ff14ab44ee8cd50c161b5812aba996e2eeac7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/others/ships/main_sail_base.xml",
+      "sha256": "f6ed3f80e47932436acf146d25f163c5167351187207a3bade5976e43e4149df"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/main_sail_idle.dae",
+      "sha256": "9e078e182a719cb9a296b3c47de4cc848fe178b78394f2448042dd19344b7e1c"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/athen_trireme_main_sail.dae",
+      "sha256": "f0a4c91d375742fa75c3121732c5c80dea7d76413c4f1d3794e3a68e4dc01f48"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/athen_sail_01.png",
+      "sha256": "e51480527b598505128fa2423799a10201aba1eaf6a60a41e20cf18bc5d84f64"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/trireme_fore_sail.xml",
+      "sha256": "bbfa37a063282efd5f4ba5ed3b83d6fba35f4eae486bdb5fb9fa4685cf8cf456"
+    },
+    {
+      "path": "binaries/data/mods/public/art/variants/others/ships/rome_fore_sail_base.xml",
+      "sha256": "b57c5aac70b568f600775de2303c989900669f3c7fc8a3c40d7cf396dba89cd7"
+    },
+    {
+      "path": "binaries/data/mods/public/art/animation/other/rome_bireme_fore_sail_idle.dae",
+      "sha256": "d68d58dd1811e8edf61bfa84dfcdcdf127dad301c0bca23c98654ad904cf4aeb"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/hele_fore_sail.dae",
+      "sha256": "a75788391295b0c6fd504dcd8186be940d9eb3d6224a101ab88d9a752600a9a0"
+    },
+    {
+      "path": "binaries/data/mods/public/art/textures/skins/props/sail_blank_netting_new.png",
+      "sha256": "90b0ae8de1d228e9e36a8e99add45e14d0d29d5b52d1b9a04dd7f4182998dd95"
+    },
+    {
+      "path": "binaries/data/mods/public/art/actors/props/structures/hellenes/trireme_blanket.xml",
+      "sha256": "314ca456b67b6c69f3e76821d26d8d704cab6f399c4ec19b1de262d2fcc28df1"
+    },
+    {
+      "path": "binaries/data/mods/public/art/meshes/props/hele_trireme_blanket.dae",
+      "sha256": "04d3df95184b7be6575a08255082d8980c709a94630c92874b6ca445992565c3"
     },
     {
       "path": "binaries/data/mods/public/art/textures/terrain/types/aegean_anatolia/grass_dirt_01.png",

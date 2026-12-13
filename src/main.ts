@@ -113,6 +113,7 @@ app.insertAdjacentHTML(
 );
 function cinematic(enabled = !document.body.classList.contains('cinematic')) {
   document.body.classList.toggle('cinematic', enabled);
+  world?.setCinematic(enabled);
   world?.resize();
   $('.map-tools [data-action="cinematic"]').setAttribute('aria-pressed', String(enabled));
   if (enabled) $('.cinematic-exit').focus();

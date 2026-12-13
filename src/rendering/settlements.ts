@@ -3,6 +3,7 @@ import type { GameState, Player, Tile } from '../catalog';
 import { ArtBatch, ArtLibrary } from './art';
 import { center, random, surfaceHeight } from './terrain';
 import { neighbors } from '../hex';
+import { formation, unitArtwork } from './units';
 
 export type Architecture = 'roman' | 'han' | 'desert';
 export function architecture(player: Player): Architecture {
@@ -207,29 +208,29 @@ export function buildSettlements(s: GameState, library: ArtLibrary, group: THREE
 
 export function buildArmies(s: GameState, library: ArtLibrary, group: THREE.Group) {
   const batch = new ArtBatch(library);
+  const models: Record<string, number> = {};
   for (const unit of s.units) {
     if (unit.commanderId !== undefined || !s.tiles[unit.tile].revealed) continue;
     const tile = s.tiles[unit.tile],
       p = center(tile),
-      civilian = ['scout', 'settler', 'merchant', 'builder'].includes(unit.kind);
-    if (unit.kind === 'galley' || unit.kind === 'frigate' || tile.terrain === 'ocean') {
-      batch.add('galley', p.x, -0.14, p.z, unit.kind === 'frigate' ? 1 : 0.8, Math.PI / 2);
-      continue;
-    }
-    // Authored static figures; map selection and combat continue to use the simulation's unit.
-    const count = unit.kind === 'commander' ? 1 : civilian ? 2 : 4;
-    for (let i = 0; i < count; i++) {
-      const x = p.x + ((i % 2) - 0.5) * 0.19,
-        z = p.z + (Math.floor(i / 2) - 0.5) * 0.17;
+      onWater = tile.terrain === 'ocean',
+      rotation = unit.owner === 0 ? Math.PI / 2 : -Math.PI / 2,
+      artwork = unitArtwork(unit.kind, onWater),
+      width = artwork.width ?? artwork.height! / library.manifest!.models[artwork.model].height;
+    models[artwork.model] = (models[artwork.model] ?? 0) + 1;
+    for (const [dx, dz] of formation(artwork.count, artwork.spacing, rotation)) {
+      const x = p.x + dx,
+        z = p.z + dz;
       batch.add(
-        unit.kind === 'commander' || unit.kind === 'cavalry' ? 'commander' : 'soldier',
+        artwork.model,
         x,
-        surfaceHeight(s, x, z) + 0.01,
+        onWater ? -0.15 : surfaceHeight(s, x, z) + 0.01,
         z,
-        unit.kind === 'commander' ? 0.35 : 0.16,
-        Math.PI / 2,
+        width,
+        rotation,
       );
     }
   }
   batch.finish(group);
+  return models;
 }

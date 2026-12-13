@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { SAVE_KEY, serialize } from '../../src/engine';
-import { developedCity } from '../visual-fixtures';
+import { developedCity, unitShowcase } from '../visual-fixtures';
 
 test('loads local artwork, supports cinematic close-ups, and returns to working game controls', async ({
   page,
@@ -79,3 +79,71 @@ for (const [name, civ] of [
     await expect(page.locator('#inspector')).toContainText('14');
   });
 }
+
+test('distinct military and merchant models render in playable formations', async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('requestfailed', (r) => errors.push(r.url()));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
+    key: SAVE_KEY,
+    save: serialize(unitShowcase()),
+  });
+  await page.goto('/');
+  const canvas = page.locator('#world canvas');
+  await expect(canvas).toHaveAttribute('data-art-status', 'ready', { timeout: 45000 });
+  const models = JSON.parse((await canvas.getAttribute('data-unit-models'))!);
+  expect(Object.keys(models).sort()).toEqual(
+    [
+      'archer',
+      'catapult',
+      'cavalry',
+      'commander',
+      'galley',
+      'merchant-cart',
+      'sailing-warship',
+      'scout',
+      'transport',
+    ].sort(),
+  );
+  await page.getByRole('button', { name: 'Your Archer', exact: true }).click();
+  await expect(page.locator('#inspector')).toContainText('Archer');
+  await page.keyboard.press('n');
+  await expect(page.locator('#inspector')).toContainText('Cavalry');
+  for (let i = 0; i < 7; i++)
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+  await page.getByRole('button', { name: 'Toggle cinematic view' }).click();
+  await expect(canvas).toHaveAttribute('data-render-size', '1440x960');
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  const capture = await page.screenshot({ path: testInfo.outputPath('cavalry-formation.png') });
+  expect(capture.length).toBeGreaterThan(100_000);
+  expect(errors).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#inspector')).toContainText('Cavalry');
+  expect(await page.locator('.move-target:visible').count()).toBeGreaterThan(0);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('n');
+  await expect(page.locator('#inspector')).toContainText('Frigate');
+  await page.getByRole('button', { name: 'Toggle cinematic view' }).click();
+  await expect(canvas).toHaveAttribute('data-render-size', '1440x960');
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  const ship = await page.screenshot({ path: testInfo.outputPath('sailing-warship.png') });
+  expect(ship.length).toBeGreaterThan(100_000);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#inspector')).toContainText('Frigate');
+  expect(await page.locator('.move-target:visible').count()).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

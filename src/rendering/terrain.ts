@@ -261,7 +261,8 @@ export function buildLandscape(s: GameState, library: ArtLibrary, group: THREE.G
               : 3;
     for (let i = 0; i < trees; i++) {
       const angle = rand() * Math.PI * 2,
-        r = 0.15 + rand() * 0.7,
+        // Leave the central formation area readable on traversable hexes.
+        r = tile.terrain === 'mountain' ? 0.15 + rand() * 0.7 : 0.68 + rand() * 0.2,
         x = p.x + Math.cos(angle) * r,
         z = p.z + Math.sin(angle) * r;
       const id =

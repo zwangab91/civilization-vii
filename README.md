@@ -80,6 +80,8 @@ npm run build
 
 Browser tests use `/usr/bin/chromium` when available, otherwise Playwright Chromium (`npx playwright install chromium`). Set `CHROMIUM_PATH` for another executable. Tests cover the actual map controls, settlement management, resource and policy choices, age transitions, persistence, battle and victory flows, diplomacy, trade, independent-power encounters, and mobile layouts. Simulation tests include full multi-age campaigns and migration of an actual version-1 fixture.
 
+Art-pipeline contributors can also run `npm run test:art-pipeline` with Python and NumPy installed. These fixtures verify weighted skinning, source-axis conversion, equipment sockets and missing-joint failures. Playing the bundled game requires no Python installation.
+
 `src/catalog.ts` defines data and types; `engine.ts` coordinates turns and actions; `settlements.ts` implements development and economy; `governance.ts` implements civics, traits and age transitions; `warfare.ts` handles ranged attacks and commanders; `diplomaticSystems.ts` and `trade.ts` handle international agreements and map commerce; `independents.ts` handles discovery, standing, suzerainty, levies and garrisons; `migrations.ts` validates campaign saves. `world.ts` renders the map, `views.ts` and `empireViews.ts` render the interface, and `main.ts` connects controls and persistence.
 
 ## Remaining gaps
@@ -90,8 +92,8 @@ See [the implementation roadmap](docs/ROADMAP.md), [parity acceptance criteria](
 
 ## Artwork
 
-The current art pack contains 41 models and eight terrain/water texture maps adapted from [0 A.D. by Wildfire Games](https://wildfiregames.com/) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is served locally and is approximately 30 MB. [Provenance and licenses](THIRD_PARTY.md) include pinned source files and a reproducible conversion pipeline. The camera button or F10 hides the interface for a close-up of the live map; scroll to zoom and press Escape to return.
+The current art pack contains 48 models and eight terrain/water texture maps adapted from [0 A.D. by Wildfire Games](https://wildfiregames.com/) under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). It is served locally and is approximately 35 MB. [Provenance and licenses](THIRD_PARTY.md) include pinned source files and a reproducible conversion pipeline. The camera button or F10 hides the interface, movement highlights and territorial overlays for a close-up of the live map; scroll to zoom and press Escape to return.
 
-This is an initial historical-art integration, not a visual match to Civilization VII. Units use static figures, several unit classes share a model, modern architectural sets and battle animation are missing, and the scene still needs substantial lighting, terrain and content work. The city review screenshots use valid developed-city fixtures, not an assertion of complete campaign play or parity.
+Scouts, bowmen, mounted cavalry, catapults, trade carts, transports and sailing warships have distinct models. Source idle poses and equipment attachments are baked into static geometry, and formations face consistently. Modern infantry, artillery and frigates still use historical substitutes. Animation, modern architectural sets, effects, and substantial lighting/terrain improvements remain missing. This is not a visual match to Civilization VII. Review screenshots use valid city and unit fixtures, not an assertion of complete campaign play or parity.
 
 [Visual targets and remaining differences](docs/VISUAL_TARGET.md) compare the current renderer with the three supplied reference scenes.
