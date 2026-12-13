@@ -8,6 +8,7 @@ import {
   type Yields,
 } from './catalog';
 import { distance, neighbors } from './hex';
+import { appearance, recordBattle } from './presentation';
 
 export const INDEPENDENT_KINDS: Record<
   IndependentKind,
@@ -284,7 +285,9 @@ export function damageIndependent(
   power: IndependentPower,
   attack: number,
   ranged = false,
+  path = [unit.tile, power.tile],
 ) {
+  const before = appearance(unit);
   const preview = independentCombatPreview(s, unit, power, attack, ranged);
   power.hp -= preview.dealt;
   unit.hp -= preview.received;
@@ -310,6 +313,18 @@ export function damageIndependent(
       `${UNITS[unit.kind].name} attacks ${power.name}: ${preview.dealt} damage dealt, ${preview.received} received.`,
       'war',
     );
+  recordBattle(s, {
+    attacker: before,
+    from: before.tile,
+    to: power.tile,
+    path,
+    ranged,
+    damage: preview.dealt,
+    retaliation: preview.received,
+    attackerAlive: unit.hp > 0,
+    defenderAlive: true,
+    finalTile: unit.tile,
+  });
 }
 export function tickIndependents(s: GameState) {
   discoverIndependents(s);
@@ -336,8 +351,22 @@ export function tickIndependents(s: GameState) {
       )
       .sort((a, b) => a.hp - b.hp)[0];
     if (target) {
+      const before = appearance(target);
       const damage = Math.max(8, 18 + s.age * 5 - TERRAIN[s.tiles[target.tile].terrain].defense);
       target.hp -= damage;
+      recordBattle(s, {
+        attacker: null,
+        defender: before,
+        from: power.tile,
+        to: target.tile,
+        path: [power.tile, target.tile],
+        ranged: true,
+        damage,
+        retaliation: 0,
+        attackerAlive: true,
+        defenderAlive: target.hp > 0,
+        finalTile: power.tile,
+      });
       if (target.owner === 0)
         recordEvent(
           s,

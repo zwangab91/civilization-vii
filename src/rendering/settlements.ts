@@ -3,7 +3,6 @@ import type { GameState, Player, Tile } from '../catalog';
 import { ArtBatch, ArtLibrary } from './art';
 import { center, random, surfaceHeight } from './terrain';
 import { neighbors } from '../hex';
-import { formation, unitArtwork } from './units';
 
 export type Architecture = 'roman' | 'han' | 'desert';
 export function architecture(player: Player): Architecture {
@@ -204,33 +203,4 @@ export function buildSettlements(s: GameState, library: ArtLibrary, group: THREE
     roads.receiveShadow = true;
     group.add(roads);
   }
-}
-
-export function buildArmies(s: GameState, library: ArtLibrary, group: THREE.Group) {
-  const batch = new ArtBatch(library);
-  const models: Record<string, number> = {};
-  for (const unit of s.units) {
-    if (unit.commanderId !== undefined || !s.tiles[unit.tile].revealed) continue;
-    const tile = s.tiles[unit.tile],
-      p = center(tile),
-      onWater = tile.terrain === 'ocean',
-      rotation = unit.owner === 0 ? Math.PI / 2 : -Math.PI / 2,
-      artwork = unitArtwork(unit.kind, onWater),
-      width = artwork.width ?? artwork.height! / library.manifest!.models[artwork.model].height;
-    models[artwork.model] = (models[artwork.model] ?? 0) + 1;
-    for (const [dx, dz] of formation(artwork.count, artwork.spacing, rotation)) {
-      const x = p.x + dx,
-        z = p.z + dz;
-      batch.add(
-        artwork.model,
-        x,
-        onWater ? -0.15 : surfaceHeight(s, x, z) + 0.01,
-        z,
-        width,
-        rotation,
-      );
-    }
-  }
-  batch.finish(group);
-  return models;
 }

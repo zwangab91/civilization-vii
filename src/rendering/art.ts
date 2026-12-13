@@ -5,6 +5,17 @@ export interface ArtPart {
   geometry: THREE.BufferGeometry;
   material: THREE.MeshStandardMaterial;
 }
+export interface ArtPlacement {
+  matrix: THREE.Matrix4;
+  slots: { mesh: THREE.InstancedMesh; index: number }[];
+}
+export function placeArt(placement: ArtPlacement, matrix: THREE.Matrix4) {
+  placement.matrix.copy(matrix);
+  for (const { mesh, index } of placement.slots) {
+    mesh.setMatrixAt(index, matrix);
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
 export interface ArtManifest {
   models: Record<string, { file: string; height: number; triangles: number }>;
   terrain: Record<string, string>;
@@ -117,7 +128,7 @@ export class ArtLibrary {
 export class ArtBatch {
   private instances = new Map<
     string,
-    { part: ArtPart; transforms: THREE.Matrix4[]; colors: THREE.Color[] }
+    { part: ArtPart; transforms: ArtPlacement[]; colors: THREE.Color[] }
   >();
   constructor(private library: ArtLibrary) {}
   add(
@@ -137,6 +148,7 @@ export class ArtBatch {
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rotation),
       new THREE.Vector3(width, width * heightScale, width),
     );
+    const placement: ArtPlacement = { matrix, slots: [] };
     parts.forEach((part, index) => {
       const key = `${id}:${index}`;
       let entry = this.instances.get(key);
@@ -144,9 +156,10 @@ export class ArtBatch {
         entry = { part, transforms: [], colors: [] };
         this.instances.set(key, entry);
       }
-      entry.transforms.push(matrix);
+      entry.transforms.push(placement);
       entry.colors.push(new THREE.Color(tint));
     });
+    return placement;
   }
   finish(parent: THREE.Group) {
     for (const [id, entry] of this.instances) {
@@ -156,8 +169,9 @@ export class ArtBatch {
         entry.transforms.length,
       );
       mesh.name = id;
-      entry.transforms.forEach((matrix, i) => {
-        mesh.setMatrixAt(i, matrix);
+      entry.transforms.forEach((placement, i) => {
+        mesh.setMatrixAt(i, placement.matrix);
+        placement.slots.push({ mesh, index: i });
         mesh.setColorAt(i, entry.colors[i]);
       });
       mesh.instanceMatrix.needsUpdate = true;

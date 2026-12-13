@@ -3,6 +3,7 @@ import { distance, neighbors, tileAt } from './hex';
 import { governanceStrength } from './governance';
 import { warSupport } from './diplomaticSystems';
 import { cleanTradeAssignments } from './trade';
+import { appearance, recordTravel, recordBattle } from './presentation';
 import {
   independentStrength,
   powerAt,
@@ -196,6 +197,7 @@ export function rangedAttack(state: GameState, id: number, target: number): stri
     return null;
   }
   const defender = preview.enemy ?? preview.city!;
+  const defenderBefore = preview.enemy ? appearance(preview.enemy) : undefined;
   defender.hp -= preview.dealt;
   unit.moves = 0;
   unit.fortified = false;
@@ -204,6 +206,19 @@ export function rangedAttack(state: GameState, id: number, target: number): stri
     awardCommanderExperience(state, preview.enemy, 3);
     if (preview.enemy.hp <= 0) removeUnit(state, preview.enemy.id);
   } else defender.hp = Math.max(1, defender.hp);
+  recordBattle(state, {
+    attacker: appearance(unit),
+    defender: defenderBefore,
+    from: unit.tile,
+    to: target,
+    path: [unit.tile, target],
+    ranged: true,
+    damage: preview.dealt,
+    retaliation: 0,
+    attackerAlive: true,
+    defenderAlive: !preview.enemy || preview.enemy.hp > 0,
+    finalTile: unit.tile,
+  });
   if (unit.owner === 0 || defender.owner === 0) {
     state.events.unshift({
       turn: state.turn,
@@ -250,10 +265,12 @@ export function packUnit(
     !packableUnits(state, commander).includes(unit)
   )
     return 'Pack an adjacent land combat unit with movement remaining into a commander with a free army slot.';
+  const before = appearance(unit);
   unit.commanderId = commander.id;
   unit.tile = commander.tile;
   unit.moves = 0;
   unit.fortified = false;
+  recordTravel(state, before, [before.tile, commander.tile], 'pack');
   return null;
 }
 export function deploymentSites(state: GameState, commander: Unit): Tile[] {
@@ -284,10 +301,12 @@ export function deployUnit(
     unit = state.units.find((u) => u.id === unitId && u.commanderId === commanderId);
   if (!commander || !unit || !deploymentSites(state, commander).some((t) => t.id === tileId))
     return 'Deploy to a free land hex next to the commander.';
+  const before = appearance(unit);
   delete unit.commanderId;
   unit.tile = tileId;
   unit.moves = 0;
   cleanTradeAssignments(state);
+  recordTravel(state, before, [commander.tile, tileId], 'deploy');
   return null;
 }
 export function promotionCostCommander(unit: Unit) {

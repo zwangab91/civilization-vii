@@ -350,7 +350,10 @@ function renderMarkers() {
 }
 function projectMarkers(map: World) {
   document.querySelectorAll<HTMLElement>('#map-markers [data-tile]').forEach((element) => {
-    const point = map.project(Number(element.dataset.tile), Number(element.dataset.height));
+    const point =
+      element.dataset.action === 'unit'
+        ? map.projectUnit(Number(element.dataset.id), Number(element.dataset.height))
+        : map.project(Number(element.dataset.tile), Number(element.dataset.height));
     element.style.transform = `translate(${point.x}px, ${point.y}px) translate(-50%, -50%)`;
     element.style.visibility = point.visible ? 'visible' : 'hidden';
   });

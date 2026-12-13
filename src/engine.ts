@@ -21,6 +21,7 @@ import {
   type Yields,
 } from './catalog';
 import { tileAt, distance, neighbors } from './hex';
+import { appearance, recordTravel, recordBattle } from './presentation';
 import {
   initializeSettlement,
   tileYields,
@@ -483,8 +484,9 @@ export function movementCost(state: GameState, unit: Unit, tile: Tile) {
     return Infinity;
   return naval(unit) ? 1 : TERRAIN[tile.terrain].move;
 }
-export function reachable(state: GameState, unit: Unit): Map<number, number> {
-  if (!deployed(unit)) return new Map();
+function movementSearch(state: GameState, unit: Unit) {
+  const previous = new Map<number, number>();
+  if (!deployed(unit)) return { costs: new Map<number, number>(), previous };
   const costs = new Map<number, number>([[unit.tile, 0]]);
   const queue = [unit.tile];
   while (queue.length) {
@@ -502,37 +504,60 @@ export function reachable(state: GameState, unit: Unit): Map<number, number> {
       const cost = costs.get(id)! + movementCost(state, unit, next);
       if (cost <= unit.moves && cost < (costs.get(next.id) ?? Infinity)) {
         costs.set(next.id, cost);
+        previous.set(next.id, id);
         queue.push(next.id);
       }
     }
   }
   costs.delete(unit.tile);
-  return costs;
+  return { costs, previous };
+}
+export function reachable(state: GameState, unit: Unit): Map<number, number> {
+  return movementSearch(state, unit).costs;
+}
+function reconstructPath(previous: Map<number, number>, origin: number, target: number) {
+  const path = [target];
+  while (path[0] !== origin) {
+    const step = previous.get(path[0]);
+    if (step === undefined || path.includes(step)) return [];
+    path.unshift(step);
+  }
+  return path;
+}
+export function movementPath(state: GameState, unit: Unit, target: number) {
+  const { costs, previous } = movementSearch(state, unit);
+  return costs.has(target) ? reconstructPath(previous, unit.tile, target) : [];
 }
 export function moveUnit(state: GameState, id: number, target: number): string | null {
   if (state.winner !== null) return 'This game has ended. Start a new world to play again.';
   if (state.transition) return 'Choose your next civilization before moving units.';
   const unit = state.units.find((u) => u.id === id);
   if (!unit) return 'Unit not found.';
-  const cost = reachable(state, unit).get(target);
+  const { costs, previous } = movementSearch(state, unit);
+  const cost = costs.get(target);
   if (cost === undefined) return 'That hex is out of reach or blocked.';
+  const before = appearance(unit),
+    path = reconstructPath(previous, unit.tile, target);
   unit.fortified = false;
   const power = powerAt(state, target);
   if (power) {
     const preview = combatPreview(state, unit, target)!;
     awardCommanderExperience(state, unit, preview.dealt >= power.hp ? 8 : 4);
-    damageIndependent(state, unit, power, preview.attack);
+    damageIndependent(state, unit, power, preview.attack, false, path);
     if (unit.hp > 0 && unit.owner === 0) reveal(state, state.tiles[unit.tile], 2);
     cleanResourceAssignments(state);
     return null;
   }
   const enemy = state.units.find((u) => deployed(u) && u.tile === target && u.owner !== unit.owner);
   const city = state.cities.find((c) => c.tile === target && c.owner !== unit.owner);
+  let battle = false;
   if (
     (enemy && atWar(state, unit.owner, enemy.owner)) ||
     (city && atWar(state, unit.owner, city.owner))
   ) {
+    battle = true;
     const { dealt, received } = combatPreview(state, unit, target)!;
+    const defenderBefore = enemy ? appearance(enemy) : undefined;
     const defender = enemy ?? city!;
     defender.hp -= dealt;
     unit.hp -= received;
@@ -573,6 +598,19 @@ export function moveUnit(state: GameState, id: number, target: number): string |
       !state.cities.some((c) => c.tile === target && c.owner !== unit.owner)
     )
       unit.tile = target;
+    recordBattle(state, {
+      attacker: before,
+      defender: defenderBefore,
+      from: before.tile,
+      to: target,
+      path,
+      ranged: false,
+      damage: dealt,
+      retaliation: received,
+      attackerAlive: unit.hp > 0,
+      defenderAlive: !enemy || enemy.hp > 0,
+      finalTile: unit.tile,
+    });
   } else {
     unit.tile = target;
     unit.moves -= cost;
@@ -581,6 +619,7 @@ export function moveUnit(state: GameState, id: number, target: number): string |
   if (unit.owner === 0) reveal(state, state.tiles[unit.tile], unit.kind === 'scout' ? 3 : 2);
   cleanResourceAssignments(state);
   checkVictory(state);
+  if (!battle) recordTravel(state, before, path);
   return null;
 }
 export function canSettle(state: GameState, unit: Unit) {

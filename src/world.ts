@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { ArtLibrary } from './rendering/art';
 import { buildGround, buildLandscape } from './rendering/terrain';
-import { buildWater } from './rendering/water';
+import { buildWater, waterInView } from './rendering/water';
 import { sceneGeometryKeys } from './rendering/scene-keys';
 import { SEA_LEVEL, nearestTile, visibleHeight, hexTriangles } from './rendering/surface';
-import { buildSettlements, buildArmies } from './rendering/settlements';
+import { buildSettlements } from './rendering/settlements';
+import { buildArmies, poseArmies, type ArmyScene } from './rendering/armies';
+import { Choreography } from './rendering/choreography';
+import { BattleEffects } from './rendering/battle-effects';
+import { drainPresentation } from './presentation';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   type GameState,
@@ -69,12 +73,23 @@ export class World {
   private sunlight!: THREE.DirectionalLight;
   private waterTime = { value: 0 };
   private waterFrame = 0;
+  private visibleWater = false;
+  private motion = new Choreography();
+  private effects = new BattleEffects();
+  private army?: ArmyScene;
+  private presentationAge = -1;
   private ambientInterval = 1 / 12;
   private motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
   private reducedMotion = this.motionPreference.matches;
   private onMotionPreference = () => {
     this.reducedMotion = this.motionPreference.matches;
-    if (this.reducedMotion) this.waterTime.value = 0;
+    if (this.reducedMotion) {
+      this.waterTime.value = 0;
+      this.motion.clear(false);
+      this.effects.clear();
+      this.unitKey = '';
+      this.update(this.state);
+    }
     this.moved = true;
   };
   private raycaster = new THREE.Raycaster();
@@ -154,6 +169,7 @@ export class World {
       this.borderGroup,
       this.routeGroup,
       this.waterDetails,
+      this.effects.group,
     );
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(250, 250),
@@ -257,6 +273,29 @@ export class World {
       visible: p.z < 1 && p.x > -1.15 && p.x < 1.15 && p.y > -1.15 && p.y < 1.15,
     };
   }
+  projectUnit(id: number, height = 0.65) {
+    const unit = this.state.units.find((u) => u.id === id),
+      pose = this.army?.poses.get(id);
+    if (!unit || !pose)
+      return unit ? this.project(unit.tile, height) : { x: 0, y: 0, visible: false };
+    const p = new THREE.Vector3(
+      pose.x,
+      visibleHeight(this.state, pose.x, pose.z) + height + pose.lift,
+      pose.z,
+    ).project(this.camera);
+    return {
+      x: ((p.x + 1) / 2) * this.width,
+      y: ((-p.y + 1) / 2) * this.height,
+      visible:
+        pose.visible &&
+        pose.scale > 0.01 &&
+        p.z < 1 &&
+        p.x > -1.15 &&
+        p.x < 1.15 &&
+        p.y > -1.15 &&
+        p.y < 1.15,
+    };
+  }
   pick(x: number, y: number): Tile | undefined {
     const rect = this.container.getBoundingClientRect();
     this.pointer.set(
@@ -272,7 +311,23 @@ export class World {
     return hit ? nearestTile(this.state, hit.point.x, hit.point.z) : undefined;
   }
   update(state: GameState) {
+    const replaced = state !== this.state || this.presentationAge !== state.age;
     this.state = state;
+    this.presentationAge = state.age;
+    const cues = drainPresentation(state);
+    if (replaced) {
+      this.motion.clear();
+      this.effects.clear();
+      this.unitKey = '';
+      this.moved = true;
+    } else if ((!this.artReady || this.reducedMotion) && this.motion.active) {
+      this.motion.clear(false);
+      this.effects.clear();
+      this.unitKey = '';
+    } else if (this.motion.finish(state, Date.now() / 1000)) {
+      this.effects.clear();
+      this.unitKey = '';
+    }
     const {
       terrain: key,
       cities: cityKey,
@@ -288,6 +343,11 @@ export class World {
       this.cityKey = cityKey;
       this.buildCities();
       this.moved = true;
+    }
+    if (cues.length && !replaced && this.artReady && !this.reducedMotion) {
+      this.motion.enqueue(cues, Date.now() / 1000);
+      this.effects.build(this.motion.battles);
+      this.unitKey = '';
     }
     if (unitKey !== this.unitKey) {
       this.unitKey = unitKey;
@@ -318,10 +378,11 @@ export class World {
   }
   buildUnits() {
     clearGroup(this.unitGroup);
-    if (this.artReady)
-      this.renderer.domElement.dataset.unitModels = JSON.stringify(
-        buildArmies(this.state, this.art, this.unitGroup),
-      );
+    if (this.artReady) {
+      this.army = buildArmies(this.state, this.art, this.unitGroup, this.motion);
+      poseArmies(this.state, this.army, this.motion, Date.now() / 1000);
+      this.renderer.domElement.dataset.unitModels = JSON.stringify(this.army.models);
+    }
   }
   buildRoutes() {
     const key =
@@ -519,14 +580,29 @@ export class World {
         : Math.max(1 / 12, this.ambientInterval * 0.985);
     this.lastFrame = now;
     this.controls.update();
+    const presentationTime = Date.now() / 1000;
+    if (this.motion.finish(this.state, presentationTime)) {
+      this.effects.clear();
+      this.buildUnits();
+      this.moved = true;
+    }
+    const unitChanged =
+      !!this.army &&
+      this.motion.active &&
+      poseArmies(this.state, this.army, this.motion, presentationTime);
+    const effectsChanged =
+      this.motion.active &&
+      this.effects.update(this.state, presentationTime, (this.height / 24) * this.camera.zoom);
+    if (this.moved) this.visibleWater = waterInView(this.state, this.camera);
     const waterChanged =
       this.artReady &&
+      this.visibleWater &&
       this.camera.zoom >= 1.7 &&
       !this.reducedMotion &&
       !document.hidden &&
       now - this.waterFrame > this.ambientInterval &&
       !document.querySelector('[aria-modal="true"]');
-    if (this.moved || waterChanged) {
+    if (this.moved || waterChanged || unitChanged || effectsChanged) {
       const cameraChanged = this.moved;
       if (waterChanged) {
         this.waterTime.value = now;
@@ -538,17 +614,37 @@ export class World {
       sun.position.copy(this.controls.target).add(new THREE.Vector3(-20, 30, -18));
       Object.assign(sun.shadow.camera, { left: -span, right: span, top: span, bottom: -span });
       sun.shadow.camera.updateProjectionMatrix();
-      this.renderer.shadowMap.needsUpdate = cameraChanged;
+      this.renderer.shadowMap.needsUpdate = cameraChanged || unitChanged;
       this.renderer.render(this.scene, this.camera);
       this.renderer.domElement.dataset.renderSize = `${this.width}x${this.height}`;
       this.renderer.domElement.dataset.waterPhase = this.waterTime.value.toFixed(3);
+      this.renderer.domElement.dataset.waterVisible = String(this.visibleWater);
+      this.renderer.domElement.dataset.animationStatus = this.motion.active ? 'active' : 'idle';
+      this.renderer.domElement.dataset.projectiles = String(this.effects.activeProjectiles);
+      this.renderer.domElement.dataset.impacts = String(this.effects.activeImpacts);
+      this.renderer.domElement.dataset.motionPoses = JSON.stringify(
+        Object.fromEntries(
+          [...(this.army?.poses ?? [])]
+            .filter(([id, p]) => this.motion.actors.has(id) && p.visible && p.scale > 0.001)
+            .map(([id, p]) => [
+              id,
+              {
+                x: +p.x.toFixed(3),
+                z: +p.z.toFixed(3),
+                progress: +p.progress.toFixed(3),
+                water: p.water,
+                scale: +p.scale.toFixed(3),
+              },
+            ]),
+        ),
+      );
       if (this.artReady) {
         this.renderer.domElement.dataset.artStatus = 'ready';
         this.container.querySelector('.world-loading')?.remove();
       }
       this.renderer.domElement.dataset.drawCalls = String(this.renderer.info.render.calls);
       this.renderer.domElement.dataset.triangles = String(this.renderer.info.render.triangles);
-      if (cameraChanged) this.callbacks.project(this);
+      if (cameraChanged || unitChanged) this.callbacks.project(this);
       this.moved = false;
     }
   };
@@ -558,6 +654,7 @@ export class World {
     this.resizeObserver.disconnect();
     this.motionPreference.removeEventListener('change', this.onMotionPreference);
     this.controls.dispose();
+    this.effects.destroy();
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
         object.geometry.dispose();

@@ -1,6 +1,22 @@
 import * as THREE from 'three';
 import { ArtLibrary } from './art';
 import { SEA_LEVEL } from './surface';
+import { coordinates } from './surface';
+import type { GameState } from '../catalog';
+
+export function waterInView(state: GameState, camera: THREE.Camera) {
+  camera.updateMatrixWorld();
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(
+    new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+  );
+  const sphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
+  return state.tiles.some((tile) => {
+    if (!tile.revealed || tile.terrain !== 'ocean') return false;
+    const p = coordinates(tile);
+    sphere.center.set(p.x, SEA_LEVEL, p.z);
+    return frustum.intersectsSphere(sphere);
+  });
+}
 
 /** Water follows the same sampled coast as the ground; no per-hex water edges. */
 export function waterGeometry(ground: THREE.BufferGeometry) {
