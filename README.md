@@ -1,77 +1,79 @@
 # Empires of Earth
 
-An original, playable browser civilization strategy game. Guide the Aurelian Republic from its first settlement through discovery, expansion, diplomacy, and war.
+A browser 4X strategy game being expanded toward the functional depth of Civilization VII, using original code and procedural assets. **Functional parity has not been reached.** The current build adds campaign and settlement systems to the original prototype; [the parity checklist](docs/PARITY.md) tracks the remaining work.
 
 ![Empires of Earth game screenshot](docs/screenshot.png)
 
-This is an independent game, **not a byte-identical clone of Civilization VII**. It contains no proprietary Civilization code, art, music, or assets and is not affiliated with its creators.
+## Run the game
 
-## Play locally
-
-Requires Node.js 22.12+ (or Node.js 20.19+) and a modern browser with WebGL 2.
+Requires Node.js 22.12+ (or 20.19+) and a browser with WebGL 2.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite (port 3000 by default). In a cloud workspace, use a configured HTTP preview or SSH port forwarding; the cloud machine's localhost is not your computer's localhost.
+Open Vite's local URL (port 3000 by default). Cloud workspaces need an HTTP preview or SSH forwarding: the cloud machine's localhost is not your computer's localhost.
 
 ```bash
-npm run build    # Type checking and production build
-npm run preview  # Serve the compiled game
+npm run build
+npm run preview
 ```
 
-The `dist/` folder is a static website with relative asset paths, suitable for hosting at a domain root or subdirectory. Runtime assets, fonts, and icons are bundled; gameplay makes no external service calls and needs no API keys or backend.
+The generated `dist/` is a static site with relative asset paths. Fonts, icons, and runtime assets are bundled. No API keys or external services are required to play.
 
-## What is playable
+## Current campaign
 
-- A seeded 520-hex world with original procedural 3D terrain, forests, mountain ranges, farms, mines, and settlements.
-- Exploration, persistent discovered terrain, territory growth, movement costs, defensive terrain, fortification, healing, melee battles, and city capture.
-- Four unit types: scouts, warriors, settlers, and builders.
-- Growing cities with food, production, gold, science, and culture; five buildings and a victory wonder.
-- Twelve technologies across three ages, including military bonuses and navigation across water.
-- Two AI rivals that research, build, explore, settle, and fight. Rivals use the same economy and combat rules; they have full map knowledge and simple heuristics.
-- Diplomacy with gifts, trade agreements, declarations of war, and peace accords.
-- Scientific, cultural, and domination victories; a score victory at turn 120 and defeat when your last city falls.
-- Autosave after every gameplay action, portable JSON save import/export, and reproducible world seeds.
-- Responsive desktop/mobile controls, keyboard shortcuts, a minimap, resource overlays, a chronicle, and optional synthesized sound effects.
+- A seeded 520-hex world with procedural 3D terrain, settlements, and visible rural/urban development.
+- Three campaign ages: Antiquity, Exploration, Modern. Ages pause for a civilization choice, record four legacy paths, and allow spending legacy points. Leaders persist; most cities become towns, while territory, population, and buildings survive.
+- Three selectable leaders and nine original civilizations, with different economic and military bonuses.
+- Town founding, promotion to cities, town specializations and food supply, settlement limits, happiness, and celebrations.
+- Population placement on adjacent rural hexes or as specialists in complete urban districts. Improvements are automatic. Urban districts hold two buildings, replace rural yields, and provide adjacency bonuses.
+- Production with retained progress when switching, immediate gold purchases, age-gated buildings, science and culture trees, and configurable social policies.
+- Five resource types, settlement resource slots, and allocation of resource bonuses.
+- Scouts, warriors, settlers, melee combat, terrain defenses, fortification, healing, city capture, diplomacy, and two AI rivals using the same economy. Legacy builders remain usable when importing old saves.
+- Modern scientific and cultural victories, capital conquest, score victory at turn 210, and defeat after losing every settlement.
+- Versioned autosaves and portable JSON import/export. Original version-1 saves migrate to the new campaign structure without losing existing progress.
+- Desktop and mobile controls, keyboard access, map overlays, minimap, chronicle, and optional synthesized sound.
 
-## How to play
+## Playing
 
-1. Select your scout's marker, then select a highlighted destination. Drag the map to pan; scroll or use the buttons to zoom.
-2. Select Aurelia and open its production card to train a unit or construct a building. Changing projects discards that project's progress.
-3. Choose technologies in the Research panel. Completed research unlocks more options; choose another technology after each discovery.
-4. Train a settler, move it to land at least four hexes from every city, and select **Found city**. A builder creates one permanent improvement and is consumed.
-5. End your turn to collect income, advance construction and research, grow cities, and let the rivals act.
+1. Explore with the scout. Select its marker, then a highlighted destination. Drag to pan; scroll or use the map controls to zoom.
+2. Select a settlement to choose production or purchases. A building asks you to select a valid district on the map. Changing production preserves invested work.
+3. When population grows, choose a rural expansion or open **Manage** to assign a specialist to a district with two buildings.
+4. Train a settler and found a town at least four hexes from other settlements. Towns convert production to gold. At four population they can specialize; nearby cities receive their food. Promotion costs gold and restores a production queue.
+5. Choose technologies and civics independently. Equip policies and allocate improved resources using the world-panel buttons.
+6. End turns to advance the economy, research, production, and AI. At an age boundary, choose the civilization and legacy bonus for the next age.
 
-Scouts move three points per turn; other units move two. Forests, hills, and water cost two points. Mountains are impassable. Water requires Navigation. One unit may occupy a hex. Military units attack by moving into a hostile unit or city after war is declared.
+Movement costs vary by terrain. Navigation permits water crossing; mountains are impassable. One unit occupies each hex. Attack hostile units and settlements by moving into them after declaring war. Fortified units gain defense and heal faster.
 
-Fortified units heal 18 HP per turn and gain 5 defense. Units that remain idle for a full turn heal 10 HP. Moving a fortified unit wakes it. Trade costs 30 gold and produces 3 gold per turn for 15 turns. Gifts cost 25 gold; peace costs 60 gold.
+| Key    | Action                                             |
+| ------ | -------------------------------------------------- |
+| N      | Next unit awaiting orders                          |
+| R      | Technologies                                       |
+| C      | Civics                                             |
+| H      | Help                                               |
+| Enter  | Next turn when the map/page has focus              |
+| Escape | Close dialog, cancel placement, or clear selection |
+| Tab    | Navigate controls and map destinations             |
 
-| Key    | Action                                                 |
-| ------ | ------------------------------------------------------ |
-| N      | Select the next unit awaiting orders                   |
-| R      | Open research                                          |
-| H      | Open the guide                                         |
-| Enter  | End turn when the map or page has focus                |
-| Escape | Close the dialog or clear the selection                |
-| Tab    | Navigate buttons, including reachable map destinations |
+In the Modern Age, scientific victory requires Rocketry, a Spaceport, and the Orbital Expedition project. Cultural victory requires Mass Media and 900 accumulated culture. Capturing all three original capitals wins domination. These are current original rules, not a claim of matching Civilization VII's exact victory rules.
 
-To win, accumulate **300 culture**, research Astronomy and construct the **Great Observatory**, or control **all three original capitals**. At turn 120, the highest score wins.
-
-## Development and validation
+## Development and verification
 
 ```bash
-npm test         # Deterministic simulation and save validation tests
-npm run test:e2e # Chromium interaction tests
-npm run format  # Format source and documentation
+npm test
+npm run test:e2e
+npm run format:check
+npm run build
 ```
 
-Browser tests use `/usr/bin/chromium` when installed, otherwise Playwright's Chromium (`npx playwright install chromium`). Set `CHROMIUM_PATH` to another Chromium executable as needed. The tests start Vite automatically and use headless rendering. They cover map movement, save recovery, research and construction, diplomacy, export/import, city founding, combat, victory, keyboard controls, and the mobile viewport.
+Browser tests use `/usr/bin/chromium` when available, otherwise Playwright Chromium (`npx playwright install chromium`). Set `CHROMIUM_PATH` for another executable. Tests cover the actual map controls, settlement management, resource and policy choices, age transitions, persistence, battle and victory flows, and mobile layouts. Simulation tests include full multi-age campaigns and migration of an actual version-1 fixture.
 
-The engine lives in `src/engine.ts`; the renderer in `src/world.ts`; pure HTML views in `src/views.ts`; event and persistence handling in `src/main.ts`. Renderer geometry is batched by material, terrain is rebuilt only when the world changes, and frames render only when the camera or scene changes.
+`src/catalog.ts` defines data and types; `engine.ts` coordinates turns and actions; `settlements.ts` implements development and economy; `governance.ts` implements civics, traits and age transitions; `migrations.ts` validates campaign saves. `world.ts` renders the map, `views.ts` and `empireViews.ts` render the interface, and `main.ts` connects controls and persistence.
 
-This release is a compact single-player game. It does not include multiplayer, separate naval or ranged units, a full historical era system, or the depth and content volume of a commercial 4X game. The river is a decorative map feature; it does not affect movement or yields. Discovered tiles remain visible rather than using live line of sight.
+## Remaining gaps
 
-See [the roadmap](docs/ROADMAP.md) and [third-party notices](THIRD_PARTY.md).
+Ranged/naval warfare, commanders, independent powers, religion, map trade routes, crisis systems, richer legacy objectives, masteries, multiplayer, AI planning, and content breadth still need implementation. Current town supply uses distance rather than route connectivity. AI has full map knowledge. Revealed terrain stays visible; the river is decorative. Source-specific rules and balance require comparison with accessible reference material.
+
+See [the implementation roadmap](docs/ROADMAP.md), [parity acceptance criteria](docs/PARITY.md), and [third-party notices](THIRD_PARTY.md). This is an independent project and is not affiliated with Civilization's creators.

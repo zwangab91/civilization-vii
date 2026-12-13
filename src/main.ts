@@ -4,6 +4,9 @@ import {
   type GameState,
   type Unit,
   type Product,
+  type Building,
+  type TownFocus,
+  type LegacyPath,
   UNITS,
   TERRAIN,
   SAVE_KEY,
@@ -22,10 +25,23 @@ import {
   diplomacy,
   tileYields,
   year,
+  BUILDINGS,
+  buildingSites,
+  growthSites,
+  specialistSites,
+  allocateGrowth,
+  purchaseProduct,
+  promoteTown,
+  setTownFocus,
+  chooseCivic,
+  choosePolicy,
+  assignResource,
+  transitionAge,
 } from './engine';
 import { World } from './world';
 import { icon, crest, esc } from './icons';
 import * as view from './views';
+import * as empire from './empireViews';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let state: GameState;
@@ -49,9 +65,23 @@ let dialogKind = '';
 let soundEnabled = false;
 let soundContext: AudioContext | null = null;
 let turning = false;
+let placement: {
+  kind: 'building' | 'growth' | 'specialist';
+  cityId: number;
+  product?: Building;
+  purchase?: boolean;
+} | null = null;
 const initialChrome = `<div id="world"></div><div class="map-vignette"></div><div id="map-markers"></div><header id="header"></header><aside id="left-panel" aria-label="Empire overview"></aside><div class="world-heading"><span class="ornament">— ◇ —</span><span>A WORLD TO MAKE YOUR OWN</span><small>Explore. Build. Leave a legacy.</small></div><div class="map-tools" aria-label="Map controls">${view.tool('zoom-in', 'plus', 'Zoom in')}${view.tool('zoom-out', 'minus', 'Zoom out')}<span></span>${view.tool('home', 'locate', 'Center on capital')}${view.tool('rotate', 'rotate', 'Rotate map')}${view.tool('grid', 'layers', 'Toggle hex grid', 'aria-pressed="true"')}${view.tool('yields', 'wheat', 'Toggle resource yields', 'aria-pressed="false"')}</div><nav class="world-navigation" aria-label="World panels">${view.tool('diplomacy', 'handshake', 'Diplomacy')}${view.tool('victory', 'trophy', 'Victory progress')}${view.tool('chronicle', 'scroll', 'Chronicle')}</nav><section id="inspector" class="paper inspector" aria-label="Selected location"></section><div id="minimap" class="minimap"></div><div class="map-hint">${icon('move', 13)} Drag to explore <i>·</i> Scroll to zoom</div><footer id="footer"></footer><div id="tile-tooltip" role="tooltip"></div><div id="toast" role="status" aria-live="polite"></div><div id="dialog-root"></div><input type="file" id="import-file" accept=".json,application/json" hidden />`;
 app.innerHTML = initialChrome;
 const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+$('.world-navigation').insertAdjacentHTML(
+  'afterbegin',
+  view.tool('empire', 'landmark', 'Settlements') +
+    view.tool('civics', 'culture', 'Civics and government') +
+    view.tool('resources', 'coins', 'Resource allocation') +
+    view.tool('campaign', 'flag', 'Ages and legacies'),
+);
+app.insertAdjacentHTML('beforeend', '<div id="placement-banner" hidden></div>');
 
 function playSound(kind: 'select' | 'turn' | 'success' = 'select') {
   if (!soundEnabled) return;
@@ -105,8 +135,8 @@ function getSelectedUnit() {
 }
 function render() {
   $('#header').innerHTML = view.header(state);
-  $('#left-panel').innerHTML = view.leftPanel(state);
-  $('#footer').innerHTML = view.footer(state);
+  $('#left-panel').innerHTML = empire.leftPanel(state);
+  $('#footer').innerHTML = empire.footer(state);
   $('#minimap').innerHTML = view.minimap(state);
   const unit = getSelectedUnit();
   if (selectedUnitId !== null && !unit) selectedUnitId = null;
@@ -117,13 +147,21 @@ function render() {
   inspector.innerHTML = unit
     ? view.unitPanel(state, unit)
     : city && city.owner === 0
-      ? view.cityPanel(state, city)
+      ? empire.cityPanel(state, city)
       : tile?.revealed
         ? view.tilePanel(state, tile)
         : '';
   renderMarkers();
   world?.update(state);
   world?.setSelection(selectedTile, unit);
+  if (placement) world?.setPlacement(placementTiles().map((t) => t.id));
+  const banner = $('#placement-banner');
+  banner.hidden = !placement;
+  if (placement) {
+    const city = state.cities.find((c) => c.id === placement!.cityId)!;
+    banner.innerHTML = `<span>${icon(placement.kind === 'building' ? 'landmark' : 'sprout', 20)}<strong>${placement.kind === 'building' ? `Place ${BUILDINGS[placement.product!].name}` : placement.kind === 'specialist' ? 'Assign a specialist' : 'Choose a rural expansion'}</strong><small>${city.name} · ${placement.kind === 'building' ? 'Two buildings per urban district. Rural improvements are replaced.' : 'Select a highlighted hex on the map.'}</small></span>${view.button('cancel-placement', 'Cancel', undefined, 'text-button')}`;
+  }
+  $('.world-heading').hidden = !!placement;
   if (world) projectMarkers(world);
   $('.world-heading').classList.toggle('subtle', state.turn > 3);
   layoutPanels();
@@ -134,10 +172,72 @@ function layoutPanels() {
   const bottom = inspector.hidden
     ? $('#footer').getBoundingClientRect().top - 20
     : inspector.getBoundingClientRect().top - 16;
-  panel.style.maxHeight = `${Math.max(100, bottom - panel.getBoundingClientRect().top)}px`;
+  const available = bottom - panel.getBoundingClientRect().top;
+  panel.style.maxHeight = `${Math.max(0, available)}px`;
+  panel.style.visibility = available < 80 ? 'hidden' : 'visible';
+}
+function placementTiles() {
+  if (!placement) return [];
+  const city = state.cities.find((c) => c.id === placement!.cityId);
+  if (!city) return [];
+  return placement.kind === 'building'
+    ? buildingSites(state, city, placement.product!)
+    : placement.kind === 'specialist'
+      ? specialistSites(state, city)
+      : growthSites(state, city);
+}
+function startPlacement(
+  kind: 'building' | 'growth' | 'specialist',
+  cityId: number,
+  product?: Building,
+  purchase = false,
+) {
+  const city = state.cities.find((c) => c.id === cityId && c.owner === 0);
+  if (!city) return;
+  placement = { kind, cityId, product, purchase };
+  if (!placementTiles().length) {
+    placement = null;
+    toast(
+      kind === 'building'
+        ? 'Grow your settlement to create another building site.'
+        : 'No valid district is available for this assignment.',
+      true,
+    );
+    return;
+  }
+  selectedUnitId = null;
+  selectedTile = city.tile;
+  closeDialog();
+  world?.focus(city.tile);
+  render();
+}
+function finishPlacement(tileId: number) {
+  if (!placement) return;
+  const choice = placement;
+  const error =
+    choice.kind === 'building'
+      ? choice.purchase
+        ? purchaseProduct(state, choice.cityId, choice.product!, tileId)
+        : setProduction(state, choice.cityId, choice.product!, tileId)
+      : allocateGrowth(state, choice.cityId, tileId, choice.kind === 'specialist');
+  if (error) {
+    toast(error, true);
+    return;
+  }
+  placement = null;
+  selectedTile = state.cities.find((c) => c.id === choice.cityId)!.tile;
+  applyAction(
+    null,
+    choice.kind === 'building'
+      ? 'District selected. Your settlement is developing.'
+      : 'Your new citizen has been assigned.',
+  );
 }
 function renderMarkers() {
   let html = '';
+  if (placement)
+    for (const tile of placementTiles())
+      html += `<button class="development-target" data-action="place-development" data-id="${tile.id}" data-tile="${tile.id}" data-height=".2" aria-label="${placement.kind === 'building' ? 'Place building' : placement.kind === 'specialist' ? 'Assign specialist' : 'Expand settlement'} at hex ${tile.q}, ${tile.r}">${icon(placement.kind === 'building' ? 'plus' : 'sprout', 20)}</button>`;
   const selected = getSelectedUnit();
   if (selected?.owner === 0)
     for (const [id, cost] of reachable(state, selected)) {
@@ -181,6 +281,7 @@ function projectMarkers(map: World) {
   }
 }
 function selectUnit(id: number, focus = false) {
+  placement = null;
   const unit = state.units.find((u) => u.id === id);
   if (!unit) return;
   selectedUnitId = id;
@@ -190,6 +291,10 @@ function selectUnit(id: number, focus = false) {
   playSound();
 }
 function selectTile(id: number) {
+  if (placement) {
+    finishPlacement(id);
+    return;
+  }
   const tile = state.tiles[id];
   if (!tile.revealed) {
     toast('Uncharted territory. Move a scout closer to reveal it.');
@@ -260,20 +365,33 @@ function openDialog(kind: string, id?: number) {
   } else if (kind === 'production') {
     const city = state.cities.find((c) => c.id === id && c.owner === 0);
     if (!city) return;
-    html = view.productionDialog(state, city);
+    html = empire.productionDialog(state, city);
   } else if (kind === 'diplomacy') html = view.diplomacyDialog(state);
   else if (kind === 'victory') {
     html = view.victoryDialog(state);
     size = 'wide';
   } else if (kind === 'help') html = view.helpDialog();
-  else if (kind === 'chronicle')
+  else if (kind === 'civics') {
+    html = empire.civicDialog(state);
+    size = 'wide';
+  } else if (kind === 'policies') html = empire.policyDialog(state);
+  else if (kind === 'resources') html = empire.resourceDialog(state);
+  else if (kind === 'empire') html = empire.empireDialog(state);
+  else if (kind === 'campaign') {
+    html = empire.campaignDialog(state);
+    size = 'wide';
+  } else if (kind === 'settlement') {
+    const city = state.cities.find((c) => c.id === id && c.owner === 0);
+    if (!city) return;
+    html = empire.settlementDialog(state, city);
+  } else if (kind === 'chronicle')
     html = `<div class="dialog-heading"><span class="eyebrow">THE STORY SO FAR</span><h2>Chronicle of an empire</h2><p>Every great civilization begins with a single moment.</p></div><div class="chronicle">${state.events.map((e) => `<article><span class="event-icon ${e.type}">${icon(e.type === 'war' ? 'swords' : e.type === 'good' ? 'sparkles' : 'scroll', 18)}</span><div><small>TURN ${e.turn} · ${esc(year(e.turn))}</small><p>${esc(e.text)}</p></div></article>`).join('')}</div>`;
   else if (kind === 'menu') {
     html = menuContent();
     size = 'compact';
   } else if (kind === 'new-world') {
-    html = `<div class="dialog-heading"><span class="eyebrow">A NEW BEGINNING</span><h2>A blank page in history.</h2><p>Start a fresh world with new terrain. Your current autosave will be replaced. Download a save first to keep it.</p></div><label class="seed-label" for="world-seed">World seed</label><input id="world-seed" class="seed-input" type="number" min="1" max="4294967295" value="${Math.floor(Math.random() * 999999) + 1}"/><p class="fine-print">The same seed creates the same world. Your capital begins with a scout and a warrior.</p><div class="dialog-actions">${view.button('menu', 'Go back', undefined, 'secondary')}${view.button('start-world', 'Write a new history', 'arrow-right', 'primary')}</div>`;
-    size = 'compact';
+    html = empire.setupDialog();
+    size = 'wide';
   } else if (kind === 'war') {
     const player = state.players[id!];
     html = `<div class="dialog-heading"><span class="eyebrow">A TURNING POINT</span><h2>Declare war?</h2><p>This will end trade with the ${esc(player.name)} and allow your armies to attack each other.</p></div><div class="dialog-actions">${view.button('diplomacy', 'Keep the peace', 'handshake', 'secondary')}${view.button('diplomacy-action', 'Declare war', 'swords', 'primary danger', `data-player="${id}" data-kind="war"`)}</div>`;
@@ -292,6 +410,7 @@ function openDialog(kind: string, id?: number) {
     '.map-tools',
     '.world-navigation',
     '#minimap',
+    '#placement-banner',
   ])
     $(selector).setAttribute('inert', '');
   $('.dialog').focus();
@@ -313,6 +432,11 @@ function applyAction(error: string | null, message?: string) {
 }
 async function advanceTurn() {
   if (turning) return;
+  if (state.transition) {
+    openDialog('campaign');
+    return;
+  }
+  placement = null;
   if (state.winner !== null) {
     openDialog('victory');
     return;
@@ -330,6 +454,7 @@ async function advanceTurn() {
   playSound('turn');
   turning = false;
   if (state.winner !== null) openDialog('victory');
+  else if (state.transition) openDialog('campaign');
   else if (state.events[0] !== eventCount) toast(state.events[0].text);
 }
 async function handleAction(element: HTMLElement, event: MouseEvent) {
@@ -358,6 +483,12 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       'menu',
       'new-world',
       'production',
+      'civics',
+      'policies',
+      'resources',
+      'empire',
+      'campaign',
+      'settlement',
     ].includes(action)
   ) {
     openDialog(action, id);
@@ -368,9 +499,51 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
     if (!error) closeDialog();
     applyAction(error, 'Your scholars have begun their work.');
   } else if (action === 'choose-production') {
+    const product = element.dataset.product as Product;
+    if (product in BUILDINGS) {
+      startPlacement('building', id, product as Building);
+      return;
+    }
     const error = setProduction(state, id, element.dataset.product as Product);
     if (!error) closeDialog();
     applyAction(error, 'A new project is underway.');
+  } else if (action === 'purchase-product') {
+    const product = element.dataset.purchase as Product;
+    if (product in BUILDINGS) {
+      startPlacement('building', id, product as Building, true);
+      return;
+    }
+    const error = purchaseProduct(state, id, product);
+    applyAction(error);
+    if (!error) openDialog('production', id);
+  } else if (action === 'choose-civic') {
+    const error = chooseCivic(state, element.dataset.civic!);
+    if (!error) closeDialog();
+    applyAction(error, 'A new civic is being developed.');
+  } else if (action === 'develop' || action === 'specialist')
+    startPlacement(action === 'develop' ? 'growth' : 'specialist', id);
+  else if (action === 'place-development') finishPlacement(id);
+  else if (action === 'cancel-placement') {
+    placement = null;
+    render();
+  } else if (action === 'promote-town') {
+    const error = promoteTown(state, id);
+    applyAction(error, 'Your town has become a city.');
+    if (!error) openDialog('settlement', id);
+  } else if (action === 'town-focus') {
+    const error = setTownFocus(state, id, element.dataset.focus as TownFocus);
+    applyAction(error);
+    if (!error) openDialog('settlement', id);
+  } else if (action === 'transition-age') {
+    const civilization = ($('.dialog input[name="next-civilization"]:checked') as HTMLInputElement)
+        .value,
+      bonus = ($('.dialog input[name="legacy-bonus"]:checked') as HTMLInputElement).value;
+    const error = transitionAge(state, civilization, (bonus || null) as LegacyPath | null);
+    if (!error) {
+      placement = null;
+      closeDialog();
+    }
+    applyAction(error, 'A new age begins. Your legacy carries forward.');
   } else if (action === 'unit') {
     const target = state.units.find((u) => u.id === id),
       selected = getSelectedUnit();
@@ -389,6 +562,8 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
     if (city.owner !== 0 && unit?.owner === 0 && reachable(state, unit).has(city.tile))
       selectTile(city.tile);
     else {
+      closeDialog();
+      placement = null;
       selectedTile = city.tile;
       selectedUnitId = null;
       world?.focus(city.tile);
@@ -398,13 +573,14 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
   } else if (action === 'next-unit') nextUnit();
   else if (action === 'move-to') selectTile(id);
   else if (action === 'deselect') {
+    placement = null;
     selectedTile = null;
     selectedUnitId = null;
     render();
   } else if (action === 'settle') {
     const error = settle(state, id);
     if (!error) selectedUnitId = null;
-    applyAction(error, 'A new city joins your civilization.');
+    applyAction(error, 'A new town joins your civilization. Promote it when you are ready.');
   } else if (action === 'improve') {
     const error = improve(state, id);
     if (!error) selectedUnitId = null;
@@ -465,7 +641,10 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       toast('Choose a whole-number seed between 1 and 4,294,967,295.', true);
       return;
     }
-    state = newGame(seed);
+    const leaderId = ($('.dialog input[name="leader"]:checked') as HTMLInputElement).value,
+      civilization = ($('.dialog input[name="civilization"]:checked') as HTMLInputElement).value;
+    state = newGame(seed, { leaderId, civilization });
+    placement = null;
     selectedTile = state.cities[0].tile;
     selectedUnitId = null;
     preserveBrokenSave = false;
@@ -481,6 +660,22 @@ document.addEventListener('click', (event) => {
   if (element) void handleAction(element, event);
 });
 window.addEventListener('resize', layoutPanels);
+document.addEventListener('change', (event) => {
+  const element = event.target as HTMLSelectElement;
+  if (element.matches('[data-policy-slot]')) {
+    const error = choosePolicy(state, Number(element.dataset.policySlot), element.value);
+    applyAction(error);
+    if (!error) openDialog('policies');
+  } else if (element.matches('[data-resource]')) {
+    const error = assignResource(
+      state,
+      Number(element.dataset.resource),
+      element.value === '' ? null : Number(element.value),
+    );
+    applyAction(error);
+    if (!error) openDialog('resources');
+  }
+});
 document.addEventListener('keydown', (event) => {
   if (dialogKind) {
     if (event.key === 'Escape') {
@@ -521,7 +716,9 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key.toLowerCase() === 'n') nextUnit();
   else if (event.key.toLowerCase() === 'r') openDialog('research');
   else if (event.key.toLowerCase() === 'h') openDialog('help');
+  else if (event.key.toLowerCase() === 'c') openDialog('civics');
   else if (event.key === 'Escape') {
+    placement = null;
     selectedUnitId = null;
     selectedTile = null;
     render();
@@ -535,6 +732,7 @@ $('#import-file').addEventListener('change', async (event) => {
     if (file.size > 2_000_000) throw new Error('This save file is too large.');
     const imported = deserialize(await file.text());
     state = imported;
+    placement = null;
     preserveBrokenSave = false;
     selectedTile = state.cities.find((c) => c.owner === 0)?.tile ?? null;
     selectedUnitId = null;
@@ -563,3 +761,4 @@ if (loadWarning) window.setTimeout(() => toast(loadWarning, true), 600);
 else if (state.turn === 1)
   window.setTimeout(() => toast('Welcome, founder. Select your scout to begin exploring.'), 900);
 if (state.winner !== null) openDialog('victory');
+else if (state.transition) openDialog('campaign');

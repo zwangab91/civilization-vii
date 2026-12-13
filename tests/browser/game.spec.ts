@@ -1,5 +1,14 @@
 import { test, expect, type Page } from '@playwright/test';
-import { newGame, serialize, SAVE_KEY, addUnit, distance, neighbors } from '../../src/engine';
+import {
+  newGame,
+  serialize,
+  SAVE_KEY,
+  addUnit,
+  distance,
+  neighbors,
+  transitionAge,
+  CULTURE_TARGET,
+} from '../../src/engine';
 
 async function start(page: Page) {
   await page.goto('/');
@@ -18,7 +27,7 @@ test('renders the original world without runtime errors, with research and city 
   await start(page);
   await expect(page.getByRole('heading', { name: 'Aurelia', exact: true })).toBeVisible();
   await expect(page.locator('.date')).toContainText('TURN 1');
-  await expect(page.locator('.research-card')).toContainText('Pottery');
+  await expect(page.locator('.research-card[data-action=research]')).toContainText('Pottery');
   await expect(page.locator('.production-card')).toContainText('Monument');
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
@@ -59,18 +68,24 @@ test('changes production, completes a settler, chooses research, and advances tu
   await expect(page.getByRole('heading', { name: 'Build your future' })).toBeVisible();
   await page.locator('[data-product="settler"]').click();
   await expect(page.locator('.production-card')).toContainText('Settler');
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 18; i++) {
     await page.locator('[data-action="end-turn"]').click();
     await expect(page.locator('.date')).toContainText(`TURN ${i + 2} /`);
+    if (
+      (await readSave(page)).units.some(
+        (u: { owner: number; kind: string }) => u.owner === 0 && u.kind === 'settler',
+      )
+    )
+      break;
   }
   const saved = await readSave(page);
   expect(
     saved.units.some((u: { owner: number; kind: string }) => u.owner === 0 && u.kind === 'settler'),
   ).toBe(true);
   expect(saved.players[0].techs).toContain('pottery');
-  await page.locator('.research-card').click();
+  await page.locator('.research-card[data-action=research]').click();
   await page.locator('[data-tech="writing"]').click();
-  await expect(page.locator('.research-card')).toContainText('Writing');
+  await expect(page.locator('.research-card[data-action=research]')).toContainText('Writing');
   expect((await readSave(page)).players[0].research).toBe('writing');
 });
 
@@ -173,7 +188,7 @@ test('a settler founds a second city through contextual controls', async ({ page
   await start(page);
   for (let i = 0; i < 3; i++) await page.keyboard.press('n');
   await expect(page.locator('#inspector')).toContainText('Settler');
-  await page.getByRole('button', { name: 'Found city', exact: true }).click();
+  await page.getByRole('button', { name: 'Found town', exact: true }).click();
   await expect(page.locator('#inspector')).toContainText('Solara');
   const saved = await readSave(page);
   expect(saved.cities.filter((c: { owner: number }) => c.owner === 0)).toHaveLength(2);
@@ -207,7 +222,13 @@ test('unit markers initiate battles and persist combat results', async ({ page }
 
 test('a victory is announced and the finished world stops advancing', async ({ page }) => {
   const state = newGame();
-  state.players[0].culture = 299;
+  state.transition = { from: 0, to: 1 };
+  transitionAge(state, 'mariner', null);
+  state.transition = { from: 1, to: 2 };
+  transitionAge(state, 'meridian', null);
+  state.players[0].civics.push('nationalism', 'democracy', 'massmedia');
+  state.players[0].civic = null;
+  state.players[0].culture = CULTURE_TARGET - 1;
   await page.addInitScript(({ key, save }) => localStorage.setItem(key, save), {
     key: SAVE_KEY,
     save: serialize(state),

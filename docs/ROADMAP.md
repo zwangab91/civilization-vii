@@ -1,13 +1,14 @@
-# Empires of Earth
+# Implementation roadmap
 
-An original browser 4X strategy game. This project does not use Civilization VII code, art, names, music, or other proprietary content and is not affiliated with its creators.
+The active objective is functional parity with Civilization VII using original implementation and assets. A playable prototype or an intermediate milestone does not complete that objective. See [PARITY.md](PARITY.md) for system-level acceptance criteria and known gaps.
 
-## Milestones
+- [x] Initial engine, procedural map, movement, melee combat, basic diplomacy and persistence.
+- [x] Campaign and settlement foundation: three ages, civilization choices, persistent leaders, legacy records, towns and promotion, specializations, districts, population choices, specialists, resource allocation, happiness, civics and policies.
+- [x] Old-save migration, full multi-age simulation checks, and browser interaction coverage for the campaign foundation.
+- [ ] Warfare: ranged, siege and naval units; commanders, packing/deployment, promotions and combat previews.
+- [ ] World interaction: independent powers, influence-based diplomacy, merchants and map routes, religion and distant-land objectives.
+- [ ] Campaign depth: crises, masteries, age-specific legacy objectives and final projects, overbuilding, government choices and civilization-specific progression.
+- [ ] Setup variety, stronger AI plans, multiplayer synchronization and reconnect behavior.
+- [ ] Visual improvement, content breadth, balance, reference comparison, and full-campaign acceptance review.
 
-- [x] **Simulation foundation** — seeded hex worlds, exploration, city economies, research, production, movement and combat, AI rivals, diplomacy, victory, versioned saves.
-- [x] **Playable world** — original procedural 3D terrain and settlements, responsive strategy interface, contextual actions, map controls, technology and diplomacy screens, tutorial, save and load.
-- [x] **Release validation** — deterministic engine tests, real browser interaction tests, production build, documentation, and incremental Git commits.
-
-## Future scope
-
-The first release is a compact single-player game, not a recreation of a commercial title. Future releases may add multiplayer, deeper trade, naval units, more eras, larger maps, and scenario editing.
+Changes are saved incrementally on `codex/empires-of-earth` and reviewed in PR #1. Numerical tuning and reference-specific rules remain provisional until checked against the target game's public guides and gameplay.

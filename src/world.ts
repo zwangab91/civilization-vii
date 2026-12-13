@@ -290,7 +290,9 @@ export class World {
     const key =
       state.seed +
       ':' +
-      state.tiles.map((t) => `${+t.revealed}${t.owner ?? 'n'}${t.improvement ?? ''}`).join('');
+      state.tiles
+        .map((t) => `${+t.revealed}${t.owner ?? 'n'}${t.improvement ?? ''}${t.district ?? ''}`)
+        .join('');
     if (key !== this.key) {
       this.key = key;
       this.buildTerrain();
@@ -335,7 +337,7 @@ export class World {
         );
       }
       const hasCity = this.state.cities.some((c) => c.tile === tile.id);
-      if (hasCity) continue;
+      if (hasCity || tile.district === 'urban') continue;
       if (tile.terrain === 'forest') {
         for (let i = 0; i < 5; i++) {
           const x = p.x + (rand() - 0.5) * 1.25,
@@ -407,6 +409,21 @@ export class World {
         batch.add(boxGeometry, '#ad946e', p.x + 0.3, y + 0.16, p.z, [0.18, 0.18, 0.3]);
         batch.add(boxGeometry, '#ad946e', p.x + 0.3, y + 0.31, p.z - 0.15, [0.09, 0.18, 0.1]);
       }
+      if (tile.improvement === 'lumber') {
+        for (let i = 0; i < 3; i++)
+          batch.add(
+            boxGeometry,
+            '#9b7850',
+            p.x - 0.25 + i * 0.17,
+            y + 0.1,
+            p.z + 0.3,
+            [0.13, 0.13, 0.5],
+          );
+      }
+      if (tile.improvement === 'fishery') {
+        batch.add(boxGeometry, '#9f8961', p.x, y + 0.08, p.z, [0.7, 0.09, 0.16]);
+        batch.add(boxGeometry, '#d7caa6', p.x + 0.16, y + 0.2, p.z + 0.25, [0.15, 0.22, 0.28]);
+      }
     }
     batch.finish(this.terrainGroup);
     const grid = new THREE.LineSegments(
@@ -467,6 +484,36 @@ export class World {
   buildCities() {
     clearGroup(this.cityGroup);
     const batch = new GeometryBatch();
+    for (const tile of this.state.tiles) {
+      if (
+        !tile.revealed ||
+        tile.district !== 'urban' ||
+        this.state.cities.some((c) => c.tile === tile.id)
+      )
+        continue;
+      const p = position(tile),
+        y = elevation(tile);
+      batch.add(hexGeometry, '#b7b896', p.x, y + 0.025, p.z, [0.83, 0.05, 0.83]);
+      for (const [i, building] of (tile.buildings ?? []).entries()) {
+        const x = p.x + (i ? 0.3 : -0.3),
+          tall = ['observatory', 'university', 'spaceport', 'factory'].includes(building);
+        const h = tall ? 0.6 : 0.3;
+        batch.add(boxGeometry, '#e6d9b9', x, y + h / 2 + 0.05, p.z, [0.43, h, 0.6]);
+        batch.add(
+          coneGeometry,
+          building === 'factory' ? '#6d786b' : '#a87850',
+          x,
+          y + h + 0.14,
+          p.z,
+          [0.36, 0.22, 0.43],
+          Math.PI / 4,
+        );
+        for (const dz of [-0.2, 0, 0.2])
+          batch.add(boxGeometry, '#526f6c', x - 0.22, y + h * 0.6, p.z + dz, [0.01, 0.12, 0.08]);
+      }
+      if (tile.specialists)
+        batch.add(rockGeometry, '#ddbe67', p.x, y + 0.15, p.z + 0.65, [0.09, 0.16, 0.09]);
+    }
     for (const city of this.state.cities) {
       const tile = this.state.tiles[city.tile];
       if (!tile.revealed) continue;
@@ -475,8 +522,9 @@ export class World {
       const rand = seeded(city.id);
       const accent = city.owner === 0 ? '#aa6847' : city.owner === 1 ? '#b78a58' : '#63867a';
       batch.add(hexGeometry, '#c5c09c', p.x, y + 0.025, p.z, [0.8, 0.05, 0.8]);
-      for (let i = 0; i < 7 + Math.min(5, city.population); i++) {
-        const angle = (i / (7 + Math.min(5, city.population))) * Math.PI * 2,
+      const houses = (city.kind === 'town' ? 3 : 7) + Math.min(5, city.population);
+      for (let i = 0; i < houses; i++) {
+        const angle = (i / houses) * Math.PI * 2,
           radius = 0.47 + rand() * 0.13,
           x = p.x + Math.cos(angle) * radius,
           z = p.z + Math.sin(angle) * radius,
@@ -592,6 +640,11 @@ export class World {
       for (const [id] of reachable(this.state, unit)) this.highlight(id, '#e0eacc', 0.16, false);
     if (tile !== null && this.state.tiles[tile].revealed)
       this.highlight(tile, '#ffe7a1', 0.2, true);
+    this.moved = true;
+  }
+  setPlacement(ids: number[]) {
+    clearGroup(this.selectionGroup);
+    for (const id of ids) this.highlight(id, '#f5e5a0', 0.32, true);
     this.moved = true;
   }
   highlight(id: number, color: string, opacity: number, outline: boolean) {
