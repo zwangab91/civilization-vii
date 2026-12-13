@@ -1,0 +1,178 @@
+import { AGE_LENGTH, BUILDINGS, TECHS, UNITS, type Age, type GameState } from './catalog';
+import { CIVICS, CIVILIZATIONS, LEADERS, LEGACY_PATHS, POLICIES, policySlots } from './governance';
+import { initializeSettlement } from './settlements';
+
+export function upgradeLegacySave(state: GameState) {
+  const age = Math.min(
+    2,
+    Math.max(
+      0,
+      ...state.players.flatMap((p) =>
+        [...p.techs, ...(p.research ? [p.research] : [])].map(
+          (id) => TECHS.find((t) => t.id === id)?.era ?? 0,
+        ),
+      ),
+    ),
+  ) as Age;
+  state.version = 2;
+  state.age = age;
+  state.ageTurn = Math.min(AGE_LENGTH - 1, Math.max(0, state.turn - 1 - age * AGE_LENGTH));
+  state.ageProgress = Math.floor((state.ageTurn / AGE_LENGTH) * 100);
+  state.transition = null;
+  for (const p of state.players) {
+    p.age = age;
+    p.leaderId = LEADERS[p.id].id;
+    p.civilization = CIVILIZATIONS.filter((c) => c.age === age)[p.id].id;
+    p.name = CIVILIZATIONS.find((c) => c.id === p.civilization)!.name;
+    p.civic = CIVICS.find((c) => c.age === age && c.requires.length === 0)!.id;
+    p.civicProgress = 0;
+    p.civics = [];
+    p.policies = [];
+    p.influence = 25;
+    p.resourceAssignments = {};
+    p.legacies = [];
+    p.legacyPoints = 0;
+    p.legacyBonuses = [];
+  }
+  for (const city of state.cities) {
+    initializeSettlement(state, city, true);
+    const developed = state.tiles.filter((t) => t.settlementId === city.id && t.district).length;
+    city.pendingGrowth = Math.max(0, city.population - developed);
+  }
+  state.events.unshift({
+    turn: state.turn,
+    type: 'info',
+    text: 'Your saved empire was upgraded with towns, districts, civic research, and campaign ages. Existing cities and progress were retained.',
+  });
+}
+export function validateCampaign(state: GameState) {
+  const fail = () => {
+    throw new Error('The campaign development data in this save is invalid.');
+  };
+  const count = (v: unknown, max = 1e7) =>
+    typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max;
+  const record = (v: unknown): v is Record<string, unknown> =>
+    !!v && typeof v === 'object' && !Array.isArray(v);
+  if (
+    ![0, 1, 2].includes(state.age) ||
+    !count(state.ageTurn, 10000) ||
+    !count(state.ageProgress, 100) ||
+    !(
+      state.transition === null ||
+      (record(state.transition) &&
+        state.transition.from === state.age &&
+        state.transition.to === state.age + 1 &&
+        state.transition.to <= 2)
+    )
+  )
+    fail();
+  for (const p of state.players) {
+    if (
+      p.age !== state.age ||
+      !LEADERS.some((l) => l.id === p.leaderId) ||
+      !CIVILIZATIONS.some((c) => c.id === p.civilization && c.age === p.age) ||
+      !Array.isArray(p.civics) ||
+      p.civics.some((id) => !CIVICS.some((c) => c.id === id)) ||
+      new Set(p.civics).size !== p.civics.length ||
+      !count(p.civicProgress) ||
+      !(
+        p.civic === null ||
+        CIVICS.some(
+          (c) =>
+            c.id === p.civic &&
+            c.age <= p.age &&
+            !p.civics.includes(c.id) &&
+            c.requires.every((r) => p.civics.includes(r)),
+        )
+      ) ||
+      !Array.isArray(p.policies) ||
+      p.policies.length > policySlots(p) ||
+      p.policies.some(
+        (id) => id !== '' && !POLICIES.some((c) => c.id === id && p.civics.includes(c.civic)),
+      ) ||
+      new Set(p.policies.filter(Boolean)).size !== p.policies.filter(Boolean).length ||
+      !count(p.influence) ||
+      !record(p.resourceAssignments) ||
+      !count(p.legacyPoints) ||
+      !Array.isArray(p.legacyBonuses) ||
+      p.legacyBonuses.some((b) => !LEGACY_PATHS.includes(b)) ||
+      !Array.isArray(p.legacies)
+    )
+      fail();
+    for (const [id, city] of Object.entries(p.resourceAssignments)) {
+      const tile = state.tiles[Number(id)];
+      if (
+        !tile ||
+        tile.owner !== p.id ||
+        !tile.resource ||
+        tile.district !== 'rural' ||
+        !state.cities.some((c) => c.owner === p.id && c.id === city)
+      )
+        fail();
+    }
+    for (const legacy of p.legacies)
+      if (
+        !legacy ||
+        ![0, 1, 2].includes(legacy.age) ||
+        !count(legacy.points, 12) ||
+        !CIVILIZATIONS.some((c) => c.id === legacy.civilization && c.age === legacy.age) ||
+        !record(legacy.milestones) ||
+        LEGACY_PATHS.some((path) => !count(legacy.milestones[path], 3))
+      )
+        fail();
+  }
+  for (const c of state.cities) {
+    if (
+      !['town', 'city'].includes(c.kind) ||
+      !['growth', 'farming', 'mining', 'trade', 'military'].includes(c.focus) ||
+      !count(c.pendingGrowth, c.population) ||
+      !count(c.celebrationProgress) ||
+      !count(c.celebrationTurns, 10) ||
+      !record(c.projectProgress) ||
+      Object.entries(c.projectProgress).some(
+        ([id, value]) =>
+          !(Object.hasOwn(UNITS, id) || Object.hasOwn(BUILDINGS, id)) || !count(value),
+      ) ||
+      !(
+        c.projectTile === null ||
+        (count(c.projectTile, state.tiles.length - 1) &&
+          state.tiles[c.projectTile].settlementId === c.id)
+      )
+    )
+      fail();
+    const center = state.tiles[c.tile];
+    if (center.settlementId !== c.id || center.district !== 'urban') fail();
+    const placed = state.tiles
+      .filter((t) => t.settlementId === c.id)
+      .flatMap((t) => t.buildings ?? []);
+    if (
+      placed.length !== c.buildings.length ||
+      new Set(placed).size !== placed.length ||
+      placed.some((b) => !c.buildings.includes(b))
+    )
+      fail();
+  }
+  for (const tile of state.tiles) {
+    if (tile.settlementId !== undefined) {
+      const city = state.cities.find((c) => c.id === tile.settlementId);
+      if (!city || tile.owner !== city.owner) fail();
+    }
+    if (tile.district !== undefined && !['rural', 'urban'].includes(tile.district)) fail();
+    if (tile.district !== undefined && tile.settlementId === undefined) fail();
+    if (
+      tile.buildings !== undefined &&
+      (!Array.isArray(tile.buildings) ||
+        tile.buildings.length > 2 ||
+        tile.buildings.some((b) => !Object.hasOwn(BUILDINGS, b)) ||
+        tile.district !== 'urban')
+    )
+      fail();
+    if (
+      tile.specialists !== undefined &&
+      (!count(tile.specialists, 2) ||
+        tile.district !== 'urban' ||
+        (tile.buildings?.length ?? 0) !== 2)
+    )
+      fail();
+  }
+}

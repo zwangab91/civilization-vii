@@ -1,298 +1,65 @@
-export type Terrain = 'ocean' | 'grassland' | 'plains' | 'forest' | 'hills' | 'mountain' | 'desert';
-export type UnitKind = 'scout' | 'warrior' | 'settler' | 'builder';
-export type Building = 'granary' | 'library' | 'monument' | 'walls' | 'market' | 'observatory';
-export type Product = UnitKind | Building;
-export type Resource = 'wheat' | 'iron' | 'gold' | 'deer' | 'fish';
-export interface Tile {
-  id: number;
-  q: number;
-  r: number;
-  terrain: Terrain;
-  resource?: Resource;
-  owner: number | null;
-  revealed: boolean;
-  improvement?: 'farm' | 'mine';
-}
-export interface Unit {
-  id: number;
-  owner: number;
-  kind: UnitKind;
-  tile: number;
-  hp: number;
-  moves: number;
-  fortified: boolean;
-}
-export interface City {
-  id: number;
-  name: string;
-  owner: number;
-  tile: number;
-  population: number;
-  food: number;
-  production: Product;
-  progress: number;
-  buildings: Building[];
-  hp: number;
-  capital: boolean;
-}
-export interface Player {
-  id: number;
-  name: string;
-  leader: string;
-  color: string;
-  gold: number;
-  culture: number;
-  science: number;
-  research: string | null;
-  researchProgress: number;
-  techs: string[];
-}
-export interface Relation {
-  player: number;
-  status: 'peace' | 'war';
-  favor: number;
-  trade: number;
-  met: boolean;
-}
-export interface GameEvent {
-  turn: number;
-  text: string;
-  type: 'info' | 'good' | 'war';
-}
-export interface GameState {
-  version: 1;
-  seed: number;
-  rng: number;
-  turn: number;
-  tiles: Tile[];
-  units: Unit[];
-  cities: City[];
-  players: Player[];
-  relations: Relation[];
-  events: GameEvent[];
-  nextId: number;
-  winner: number | null;
-  victory: string | null;
-}
-export interface Yields {
-  food: number;
-  production: number;
-  gold: number;
-  science: number;
-  culture: number;
-}
-export const WIDTH = 26;
-export const HEIGHT = 20;
-export const TURN_LIMIT = 120;
-export const CULTURE_TARGET = 300;
-export const DIRECTIONS = [
-  [1, 0],
-  [1, -1],
-  [0, -1],
-  [-1, 0],
-  [-1, 1],
-  [0, 1],
-];
-export const TERRAIN: Record<
-  Terrain,
-  { name: string; color: string; food: number; production: number; move: number; defense: number }
-> = {
-  ocean: { name: 'Coastal waters', color: '#4e919b', food: 1, production: 0, move: 2, defense: 0 },
-  grassland: { name: 'Grassland', color: '#92aa72', food: 2, production: 0, move: 1, defense: 0 },
-  plains: { name: 'Plains', color: '#b4b77e', food: 1, production: 1, move: 1, defense: 0 },
-  forest: { name: 'Woodland', color: '#6d9368', food: 1, production: 2, move: 2, defense: 5 },
-  hills: { name: 'Highlands', color: '#9caa80', food: 0, production: 2, move: 2, defense: 4 },
-  mountain: { name: 'Mountains', color: '#9eaaa1', food: 0, production: 0, move: 99, defense: 0 },
-  desert: { name: 'Desert', color: '#cfbf8a', food: 0, production: 1, move: 1, defense: 0 },
-};
-export const UNITS: Record<
-  UnitKind,
-  { name: string; cost: number; moves: number; strength: number; icon: string; description: string }
-> = {
-  scout: {
-    name: 'Scout',
-    cost: 20,
-    moves: 3,
-    strength: 10,
-    icon: 'binoculars',
-    description: 'Explore farther. Reveals three rings of terrain.',
-  },
-  warrior: {
-    name: 'Warrior',
-    cost: 30,
-    moves: 2,
-    strength: 24,
-    icon: 'swords',
-    description: 'Defend your borders and capture rival cities.',
-  },
-  settler: {
-    name: 'Settler',
-    cost: 55,
-    moves: 2,
-    strength: 0,
-    icon: 'flag',
-    description: 'Found a new city at least four hexes from any city.',
-  },
-  builder: {
-    name: 'Builder',
-    cost: 25,
-    moves: 2,
-    strength: 0,
-    icon: 'hammer',
-    description: 'Create one permanent farm or mine in your territory.',
-  },
-};
-export const BUILDINGS: Record<
-  Building,
-  { name: string; cost: number; icon: string; description: string; tech?: string }
-> = {
-  granary: {
-    name: 'Granary',
-    cost: 35,
-    icon: 'wheat',
-    description: '+3 food each turn. Grow your city faster.',
-    tech: 'pottery',
-  },
-  library: {
-    name: 'Library',
-    cost: 45,
-    icon: 'book-open',
-    description: '+4 science each turn.',
-    tech: 'writing',
-  },
-  monument: { name: 'Monument', cost: 30, icon: 'landmark', description: '+3 culture each turn.' },
-  walls: {
-    name: 'City walls',
-    cost: 40,
-    icon: 'shield',
-    description: '+12 defense when this city is attacked.',
-    tech: 'masonry',
-  },
-  market: {
-    name: 'Market',
-    cost: 50,
-    icon: 'store',
-    description: '+6 gold each turn.',
-    tech: 'currency',
-  },
-  observatory: {
-    name: 'Great Observatory',
-    cost: 120,
-    icon: 'telescope',
-    description: 'Complete this wonder to win a scientific victory.',
-    tech: 'astronomy',
-  },
-};
-export const TECHS = [
-  {
-    id: 'pottery',
-    name: 'Pottery',
-    cost: 22,
-    icon: 'amphora',
-    requires: [],
-    description: 'Unlock Granaries. More food, more possibility.',
-    era: 0,
-  },
-  {
-    id: 'mining',
-    name: 'Mining',
-    cost: 25,
-    icon: 'pickaxe',
-    requires: [],
-    description: 'Builders can improve hills with mines.',
-    era: 0,
-  },
-  {
-    id: 'writing',
-    name: 'Writing',
-    cost: 34,
-    icon: 'feather',
-    requires: ['pottery'],
-    description: 'Unlock Libraries and +1 science per city.',
-    era: 0,
-  },
-  {
-    id: 'bronze',
-    name: 'Bronze working',
-    cost: 38,
-    icon: 'swords',
-    requires: ['mining'],
-    description: 'All military units gain +6 strength.',
-    era: 0,
-  },
-  {
-    id: 'masonry',
-    name: 'Masonry',
-    cost: 35,
-    icon: 'brick-wall',
-    requires: ['mining'],
-    description: 'Unlock City walls and +1 production per city.',
-    era: 0,
-  },
-  {
-    id: 'currency',
-    name: 'Currency',
-    cost: 60,
-    icon: 'coins',
-    requires: ['writing'],
-    description: 'Unlock Markets and +2 gold per city.',
-    era: 1,
-  },
-  {
-    id: 'philosophy',
-    name: 'Philosophy',
-    cost: 65,
-    icon: 'landmark',
-    requires: ['writing'],
-    description: '+2 culture per city every turn.',
-    era: 1,
-  },
-  {
-    id: 'engineering',
-    name: 'Engineering',
-    cost: 70,
-    icon: 'cog',
-    requires: ['masonry', 'bronze'],
-    description: '+3 production in every city.',
-    era: 1,
-  },
-  {
-    id: 'navigation',
-    name: 'Navigation',
-    cost: 85,
-    icon: 'ship',
-    requires: ['currency'],
-    description: 'All units can cross coastal waters.',
-    era: 1,
-  },
-  {
-    id: 'mathematics',
-    name: 'Mathematics',
-    cost: 90,
-    icon: 'orbit',
-    requires: ['philosophy'],
-    description: '+3 science in every city.',
-    era: 1,
-  },
-  {
-    id: 'astronomy',
-    name: 'Astronomy',
-    cost: 140,
-    icon: 'telescope',
-    requires: ['mathematics', 'engineering'],
-    description: 'Unlock the Great Observatory and scientific victory.',
-    era: 2,
-  },
-  {
-    id: 'humanism',
-    name: 'Humanism',
-    cost: 130,
-    icon: 'sun',
-    requires: ['philosophy', 'currency'],
-    description: '+4 culture in every city.',
-    era: 2,
-  },
-];
+import {
+  WIDTH,
+  HEIGHT,
+  TURN_LIMIT,
+  CULTURE_TARGET,
+  TERRAIN,
+  UNITS,
+  BUILDINGS,
+  TECHS,
+  type Terrain,
+  type UnitKind,
+  type Building,
+  type Product,
+  type Resource,
+  type Tile,
+  type Unit,
+  type City,
+  type Player,
+  type GameState,
+  type GameEvent,
+  type Yields,
+} from './catalog';
+import { tileAt, distance, neighbors } from './hex';
+import {
+  initializeSettlement,
+  tileYields,
+  cityYields,
+  buildingSites,
+  placeBuilding,
+  allocateGrowth,
+  growthSites,
+  specialistSites,
+  promoteTown,
+  promotionCost,
+  setTownFocus,
+  availableResources,
+  assignResource,
+  resourceSlots,
+  cleanResourceAssignments,
+  tickHappiness,
+} from './settlements';
+import { AGES } from './catalog';
+import { upgradeLegacySave, validateCampaign } from './migrations';
+import {
+  LEADERS,
+  CIVILIZATIONS,
+  CIVICS,
+  POLICIES,
+  availableCivics,
+  chooseCivic,
+  choosePolicy,
+  policySlots,
+  advanceCivics,
+  governanceStrength,
+  settlementLimit,
+  tickAge,
+  transitionAge,
+} from './governance';
+export * from './catalog';
+export * from './hex';
+export * from './settlements';
+export * from './governance';
 
 function seeded(seed: number) {
   let value = seed >>> 0;
@@ -305,18 +72,6 @@ function random(state: GameState) {
   state.rng = (Math.imul(state.rng, 1664525) + 1013904223) >>> 0;
   return state.rng / 4294967296;
 }
-export function tileAt(state: Pick<GameState, 'tiles'>, q: number, r: number) {
-  const col = q + Math.floor(r / 2);
-  return r >= 0 && r < HEIGHT && col >= 0 && col < WIDTH ? state.tiles[r * WIDTH + col] : undefined;
-}
-export function distance(a: Pick<Tile, 'q' | 'r'>, b: Pick<Tile, 'q' | 'r'>) {
-  return (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.q + a.r - b.q - b.r)) / 2;
-}
-export function neighbors(state: Pick<GameState, 'tiles'>, tile: Tile) {
-  return DIRECTIONS.map(([q, r]) => tileAt(state, tile.q + q, tile.r + r)).filter(
-    (t): t is Tile => !!t,
-  );
-}
 export function productInfo(product: Product) {
   return product in UNITS ? UNITS[product as UnitKind] : BUILDINGS[product as Building];
 }
@@ -328,14 +83,17 @@ export function log(state: GameState, text: string, type: GameEvent['type'] = 'i
   state.events = state.events.slice(0, 60);
 }
 export function era(player: Player) {
-  return player.techs.length >= 9
-    ? 'Age of Discovery'
-    : player.techs.length >= 5
-      ? 'Classical Age'
-      : 'Age of Beginnings';
+  return AGES[player.age] + ' Age';
 }
 export function year(turn: number) {
-  const value = -4000 + (turn - 1) * 50;
+  const elapsed = turn - 1;
+  const value = Math.round(
+    elapsed <= 65
+      ? -4000 + elapsed * (4500 / 65)
+      : elapsed <= 130
+        ? 500 + (elapsed - 65) * (1250 / 65)
+        : 1750 + (elapsed - 130) * (300 / 80),
+  );
   return value < 0 ? `${Math.abs(value).toLocaleString()} BCE` : `${Math.max(1, value)} CE`;
 }
 export function addUnit(state: GameState, owner: number, kind: UnitKind, tile: number) {
@@ -365,8 +123,10 @@ export function reveal(state: GameState, center: Tile, radius: number) {
 }
 function claim(state: GameState, city: City, radius = 1) {
   for (const tile of state.tiles)
-    if (tile.owner === null && distance(tile, state.tiles[city.tile]) <= radius)
+    if (tile.owner === null && distance(tile, state.tiles[city.tile]) <= radius) {
       tile.owner = city.owner;
+      tile.settlementId = city.id;
+    }
 }
 function addCity(state: GameState, owner: number, tile: number, capital = false) {
   const names = [
@@ -387,17 +147,32 @@ function addCity(state: GameState, owner: number, tile: number, capital = false)
     buildings: [],
     hp: 100,
     capital,
+    kind: capital ? 'city' : 'town',
+    focus: 'growth',
+    pendingGrowth: 0,
+    projectTile: null,
+    projectProgress: {},
+    celebrationProgress: 0,
+    celebrationTurns: 0,
   };
   state.cities.push(city);
   claim(state, city);
   state.tiles[tile].owner = owner;
+  initializeSettlement(state, city);
   if (owner === 0) reveal(state, state.tiles[tile], capital ? 8 : 3);
   return city;
 }
-export function newGame(seed = 73421): GameState {
+export function newGame(
+  seed = 73421,
+  options: { leaderId?: string; civilization?: string } = {},
+): GameState {
   const rand = seeded(seed);
   const state: GameState = {
-    version: 1,
+    version: 2,
+    age: 0,
+    ageTurn: 0,
+    ageProgress: 0,
+    transition: null,
     seed: seed >>> 0,
     rng: seed >>> 0,
     turn: 1,
@@ -411,6 +186,18 @@ export function newGame(seed = 73421): GameState {
       {
         id: 0,
         name: 'Aurelian Republic',
+        age: 0,
+        civilization: 'aurelia',
+        leaderId: 'lyra',
+        civic: 'chiefdom',
+        civicProgress: 0,
+        civics: [],
+        policies: [],
+        influence: 25,
+        resourceAssignments: {},
+        legacies: [],
+        legacyPoints: 0,
+        legacyBonuses: [],
         leader: 'You',
         color: '#dfba72',
         gold: 80,
@@ -423,6 +210,18 @@ export function newGame(seed = 73421): GameState {
       {
         id: 1,
         name: 'Saffron Dominion',
+        age: 0,
+        civilization: 'saffron',
+        leaderId: 'nasir',
+        civic: 'chiefdom',
+        civicProgress: 0,
+        civics: [],
+        policies: [],
+        influence: 25,
+        resourceAssignments: {},
+        legacies: [],
+        legacyPoints: 0,
+        legacyBonuses: [],
         leader: 'Emir Nasir',
         color: '#cb8978',
         gold: 80,
@@ -435,6 +234,18 @@ export function newGame(seed = 73421): GameState {
       {
         id: 2,
         name: 'Verdant League',
+        age: 0,
+        civilization: 'verdant',
+        leaderId: 'elara',
+        civic: 'chiefdom',
+        civicProgress: 0,
+        civics: [],
+        policies: [],
+        influence: 25,
+        resourceAssignments: {},
+        legacies: [],
+        legacyPoints: 0,
+        legacyBonuses: [],
         leader: 'Elder Elara',
         color: '#9bb9af',
         gold: 80,
@@ -454,6 +265,13 @@ export function newGame(seed = 73421): GameState {
     })),
     events: [],
   };
+  const leader = LEADERS.find((l) => l.id === options.leaderId) ?? LEADERS[0];
+  const humanCiv =
+    CIVILIZATIONS.find((c) => c.id === options.civilization && c.age === 0) ?? CIVILIZATIONS[0];
+  state.players[0].leaderId = leader.id;
+  state.players[0].leader = leader.name;
+  state.players[0].civilization = humanCiv.id;
+  state.players[0].name = humanCiv.name;
   for (let r = 0; r < HEIGHT; r++)
     for (let col = 0; col < WIDTH; col++) {
       const q = col - Math.floor(r / 2);
@@ -523,61 +341,6 @@ export function newGame(seed = 73421): GameState {
   log(state, 'Aurelia is founded. The first page of your history begins.', 'good');
   return state;
 }
-export function tileYields(tile: Tile): Pick<Yields, 'food' | 'production' | 'gold'> {
-  return {
-    food:
-      TERRAIN[tile.terrain].food +
-      (['wheat', 'deer', 'fish'].includes(tile.resource ?? '') ? 1 : 0) +
-      (tile.improvement === 'farm' ? 2 : 0),
-    production:
-      TERRAIN[tile.terrain].production +
-      (tile.resource === 'iron' ? 1 : 0) +
-      (tile.improvement === 'mine' ? 2 : 0),
-    gold: tile.resource === 'gold' ? 3 : 0,
-  };
-}
-export function cityYields(state: GameState, city: City): Yields {
-  const player = state.players[city.owner];
-  const worked = state.tiles
-    .filter(
-      (t) =>
-        t.owner === city.owner && t.id !== city.tile && distance(t, state.tiles[city.tile]) <= 2,
-    )
-    .sort((a, b) => {
-      const ay = tileYields(a),
-        by = tileYields(b);
-      return by.food + by.production + by.gold - ay.food - ay.production - ay.gold;
-    })
-    .slice(0, city.population + 1);
-  const yields: Yields = {
-    food: 2,
-    production: 3,
-    gold: 3 + city.population,
-    science: 2 + city.population,
-    culture: 1,
-  };
-  for (const tile of worked) {
-    const y = tileYields(tile);
-    yields.food += y.food;
-    yields.production += y.production;
-    yields.gold += y.gold;
-  }
-  yields.food = Math.max(
-    1,
-    yields.food - city.population + (city.buildings.includes('granary') ? 3 : 0),
-  );
-  if (city.buildings.includes('library')) yields.science += 4;
-  if (city.buildings.includes('monument')) yields.culture += 3;
-  if (city.buildings.includes('market')) yields.gold += 6;
-  if (player.techs.includes('writing')) yields.science++;
-  if (player.techs.includes('mathematics')) yields.science += 3;
-  if (player.techs.includes('masonry')) yields.production++;
-  if (player.techs.includes('engineering')) yields.production += 3;
-  if (player.techs.includes('currency')) yields.gold += 2;
-  if (player.techs.includes('philosophy')) yields.culture += 2;
-  if (player.techs.includes('humanism')) yields.culture += 4;
-  return yields;
-}
 export function empireYields(state: GameState, owner = 0): Yields {
   const total: Yields = { food: 0, production: 0, gold: 0, science: 0, culture: 0 };
   for (const city of state.cities.filter((c) => c.owner === owner)) {
@@ -593,15 +356,21 @@ export function empireYields(state: GameState, owner = 0): Yields {
 }
 export function availableTechs(player: Player) {
   return TECHS.filter(
-    (t) => !player.techs.includes(t.id) && t.requires.every((r) => player.techs.includes(r)),
+    (t) =>
+      t.era <= player.age &&
+      !player.techs.includes(t.id) &&
+      t.requires.every((r) => player.techs.includes(r)),
   );
 }
 export function availableProducts(state: GameState, city: City): Product[] {
   return [
-    ...(Object.keys(UNITS) as UnitKind[]),
+    ...(Object.keys(UNITS) as UnitKind[]).filter((key) => key !== 'builder'),
     ...(Object.keys(BUILDINGS) as Building[]).filter(
       (key) =>
         !city.buildings.includes(key) &&
+        (BUILDINGS[key].age ?? 0) <= state.age &&
+        (!BUILDINGS[key].prerequisite || city.buildings.includes(BUILDINGS[key].prerequisite!)) &&
+        buildingSites(state, city, key).length > 0 &&
         (!BUILDINGS[key].tech || state.players[city.owner].techs.includes(BUILDINGS[key].tech!)),
     ),
   ];
@@ -654,11 +423,15 @@ export function strength(state: GameState, unit: Unit, defending = false) {
   return (
     UNITS[unit.kind].strength +
     (state.players[unit.owner].techs.includes('bronze') ? 6 : 0) +
+    (state.players[unit.owner].techs.includes('gunpowder') ? 8 : 0) +
+    (state.players[unit.owner].techs.includes('combustion') ? 12 : 0) +
+    governanceStrength(state.players[unit.owner]) +
     (defending ? TERRAIN[state.tiles[unit.tile].terrain].defense + (unit.fortified ? 5 : 0) : 0)
   );
 }
 export function moveUnit(state: GameState, id: number, target: number): string | null {
   if (state.winner !== null) return 'This game has ended. Start a new world to play again.';
+  if (state.transition) return 'Choose your next civilization before moving units.';
   const unit = state.units.find((u) => u.id === id);
   if (!unit) return 'Unit not found.';
   const cost = reachable(state, unit).get(target);
@@ -670,7 +443,10 @@ export function moveUnit(state: GameState, id: number, target: number): string |
     const attack = strength(state, unit),
       defense = enemy
         ? strength(state, enemy, true)
-        : 20 + (city!.buildings.includes('walls') ? 12 : 0);
+        : 20 +
+          state.age * 8 +
+          (city!.buildings.includes('walls') ? 12 : 0) +
+          (city!.focus === 'military' ? 12 : 0);
     const dealt = Math.max(15, Math.round(32 + (attack - defense) * 1.3));
     const received =
       enemy && UNITS[enemy.kind].strength === 0
@@ -694,6 +470,7 @@ export function moveUnit(state: GameState, id: number, target: number): string |
       city.hp = 60;
       city.progress = 0;
       city.production = 'warrior';
+      city.projectTile = null;
       for (const tile of state.tiles)
         if (
           tile.owner === previous &&
@@ -705,6 +482,8 @@ export function moveUnit(state: GameState, id: number, target: number): string |
         )
           tile.owner = unit.owner;
       claim(state, city);
+      for (const tile of state.tiles) if (tile.settlementId === city.id) tile.owner = unit.owner;
+      cleanResourceAssignments(state);
       log(state, `${city.name} has been captured by the ${state.players[unit.owner].name}!`, 'war');
     } else if (city && city.hp <= 0) city.hp = 1;
     if (
@@ -732,7 +511,7 @@ export function canSettle(state: GameState, unit: Unit) {
   );
 }
 export function settle(state: GameState, id: number): string | null {
-  if (state.winner !== null) return 'This game has ended.';
+  if (state.winner !== null || state.transition) return 'Resolve the campaign decision first.';
   const unit = state.units.find((u) => u.id === id);
   if (!unit || !canSettle(state, unit))
     return 'Find unclaimed land at least four hexes from every city, with movement remaining.';
@@ -742,7 +521,7 @@ export function settle(state: GameState, id: number): string | null {
   return null;
 }
 export function improve(state: GameState, id: number): string | null {
-  if (state.winner !== null) return 'This game has ended.';
+  if (state.winner !== null || state.transition) return 'Resolve the campaign decision first.';
   const unit = state.units.find((u) => u.id === id);
   if (!unit || unit.kind !== 'builder' || unit.moves < 1)
     return 'A builder with movement remaining is required.';
@@ -761,19 +540,84 @@ export function improve(state: GameState, id: number): string | null {
   if (unit.owner === 0) log(state, `A new ${tile.improvement} strengthens your economy.`, 'good');
   return null;
 }
-export function setProduction(state: GameState, cityId: number, product: Product): string | null {
-  const city = state.cities.find((c) => c.id === cityId && c.owner === 0);
-  if (state.winner !== null) return 'This game has ended.';
+export function setProduction(
+  state: GameState,
+  cityId: number,
+  product: Product,
+  tileId?: number,
+  owner = 0,
+): string | null {
+  const city = state.cities.find((c) => c.id === cityId && c.owner === owner);
+  if (state.winner !== null || state.transition) return 'Resolve the campaign decision first.';
   if (!city || !availableProducts(state, city).includes(product))
     return 'This project is not available.';
+  if (city.kind === 'town')
+    return 'Towns convert production to gold. Purchase this item or promote the town to a city.';
+  const site = isUnit(product)
+    ? null
+    : buildingSites(state, city, product).find((t) => tileId === undefined || t.id === tileId);
+  if (!isUnit(product) && !site)
+    return 'Choose a developed land hex with an available building slot.';
   if (city.production !== product) {
+    city.projectProgress[city.production] = city.progress;
     city.production = product;
-    city.progress = 0;
+    city.progress = city.projectProgress[product] ?? 0;
   }
+  city.projectTile = site?.id ?? null;
+  return null;
+}
+export function purchaseCost(product: Product) {
+  return productInfo(product).cost * 4;
+}
+function spawnTile(state: GameState, city: City) {
+  return [state.tiles[city.tile], ...neighbors(state, state.tiles[city.tile])].find(
+    (t) =>
+      !['mountain', 'ocean'].includes(t.terrain) &&
+      !state.units.some((u) => u.tile === t.id) &&
+      !state.cities.some((c) => c.tile === t.id && c.owner !== city.owner),
+  );
+}
+export function purchaseProduct(
+  state: GameState,
+  cityId: number,
+  product: Product,
+  tileId?: number,
+  owner = 0,
+): string | null {
+  const city = state.cities.find((c) => c.id === cityId && c.owner === owner);
+  if (
+    state.winner !== null ||
+    state.transition ||
+    !city ||
+    !availableProducts(state, city).includes(product)
+  )
+    return 'This purchase is not available.';
+  const cost = purchaseCost(product);
+  if (state.players[owner].gold < cost) return `This purchase costs ${cost} gold.`;
+  if (product === 'launch') return 'The Orbital Expedition must be produced in a city.';
+  if (isUnit(product)) {
+    const tile = spawnTile(state, city);
+    if (!tile) return 'A free land hex next to the settlement is required.';
+    addUnit(state, owner, product, tile.id);
+  } else {
+    const site = buildingSites(state, city, product).find(
+      (t) => tileId === undefined || t.id === tileId,
+    );
+    if (!site || !placeBuilding(state, city, product, site.id))
+      return 'Choose a developed land hex with an available building slot.';
+  }
+  state.players[owner].gold -= cost;
+  if (city.production === product && !isUnit(product)) {
+    city.production = 'warrior';
+    city.progress = 0;
+    city.projectTile = null;
+    delete city.projectProgress[product];
+  }
+  if (owner === 0) log(state, `${city.name} purchased ${productInfo(product).name}.`, 'good');
   return null;
 }
 export function setResearch(state: GameState, id: string): string | null {
-  if (state.winner !== null) return 'This game has ended.';
+  if (state.winner !== null || state.transition) return 'Resolve the campaign decision first.';
   const player = state.players[0];
   if (!availableTechs(player).some((t) => t.id === id)) return 'Complete the prerequisites first.';
   if (player.research !== id) {
@@ -784,7 +628,7 @@ export function setResearch(state: GameState, id: string): string | null {
 }
 export function fortify(state: GameState, id: number): string | null {
   const unit = state.units.find((u) => u.id === id && u.owner === 0);
-  if (!unit || state.winner !== null) return 'Unit unavailable.';
+  if (!unit || state.winner !== null || state.transition) return 'Unit unavailable.';
   unit.fortified = true;
   unit.moves = 0;
   return null;
@@ -794,7 +638,7 @@ export function diplomacy(
   playerId: number,
   action: 'trade' | 'gift' | 'war' | 'peace',
 ): string | null {
-  if (state.winner !== null) return 'This game has ended.';
+  if (state.winner !== null || state.transition) return 'Resolve the campaign decision first.';
   const relation = state.relations.find((r) => r.player === playerId);
   if (!relation?.met) return 'Explore the world to meet this civilization.';
   const player = state.players[0];
@@ -834,9 +678,17 @@ export function diplomacy(
 function chooseAIProduction(state: GameState, city: City): Product {
   const choices = availableProducts(state, city);
   const units = state.units.filter((u) => u.owner === city.owner);
-  if (choices.includes('observatory')) return 'observatory';
+  for (const product of [
+    'launch',
+    'spaceport',
+    'factory',
+    'university',
+    'observatory',
+  ] as Product[])
+    if (choices.includes(product)) return product;
   if (
-    state.cities.filter((c) => c.owner === city.owner).length < 3 &&
+    state.cities.filter((c) => c.owner === city.owner).length <
+      settlementLimit(state.players[city.owner]) &&
     !units.some((u) => u.kind === 'settler') &&
     state.turn > 8
   )
@@ -850,6 +702,56 @@ function chooseAIProduction(state: GameState, city: City): Product {
 }
 function aiTurn(state: GameState, owner: number) {
   const player = state.players[owner];
+  if (!player.civic) {
+    const choices = availableCivics(player);
+    if (choices[0]) chooseCivic(state, choices[0].id, owner);
+  }
+  const policyChoices = POLICIES.filter((p) => player.civics.includes(p.civic));
+  for (let slot = 0; slot < policySlots(player); slot++)
+    if (!player.policies[slot]) {
+      const choice = policyChoices.find((p) => !player.policies.includes(p.id));
+      if (choice) choosePolicy(state, slot, choice.id, owner);
+    }
+  for (const city of state.cities.filter((c) => c.owner === owner)) {
+    while (city.pendingGrowth > 0) {
+      const sites = growthSites(state, city).sort((a, b) => {
+        const ay = tileYields(a),
+          by = tileYields(b);
+        return (
+          by.food +
+          by.production +
+          (b.resource ? 3 : 0) -
+          ay.food -
+          ay.production -
+          (a.resource ? 3 : 0)
+        );
+      });
+      const tile = sites[0] ?? specialistSites(state, city)[0];
+      if (!tile) break;
+      const error = allocateGrowth(state, city.id, tile.id, sites.length === 0, owner);
+      if (error) break;
+    }
+    if (city.kind === 'town') {
+      if (
+        state.cities.filter((c) => c.owner === owner && c.kind === 'city').length < 2 + state.age &&
+        player.gold > promotionCost(state, city) + 80
+      )
+        promoteTown(state, city.id, owner);
+      else if (city.population >= 4) setTownFocus(state, city.id, 'farming', owner);
+    }
+  }
+  for (const resource of availableResources(state, owner))
+    if (player.resourceAssignments[resource.id] === undefined) {
+      const destination = state.cities
+        .filter((c) => c.owner === owner)
+        .sort((a, b) => Number(b.kind === 'city') - Number(a.kind === 'city'))
+        .find(
+          (c) =>
+            Object.values(player.resourceAssignments).filter((id) => id === c.id).length <
+            resourceSlots(state, c),
+        );
+      if (destination) assignResource(state, resource.id, destination.id, owner);
+    }
   if (!player.research) {
     const techs = availableTechs(player);
     player.research = techs[Math.floor(random(state) * techs.length)]?.id ?? null;
@@ -919,10 +821,15 @@ export function checkVictory(state: GameState) {
   if (state.winner !== null) return;
   for (const player of state.players) {
     const cities = state.cities.filter((c) => c.owner === player.id);
-    if (cities.some((c) => c.buildings.includes('observatory'))) {
+    if (state.age === 2 && cities.some((c) => c.buildings.includes('launch'))) {
       state.winner = player.id;
       state.victory = 'Scientific';
-    } else if (cities.length && player.culture >= CULTURE_TARGET) {
+    } else if (
+      state.age === 2 &&
+      cities.length &&
+      player.culture >= CULTURE_TARGET &&
+      player.civics.includes('massmedia')
+    ) {
       state.winner = player.id;
       state.victory = 'Cultural';
     } else if (cities.filter((c) => c.capital).length === 3) {
@@ -949,12 +856,16 @@ export function checkVictory(state: GameState) {
     );
 }
 export function endTurn(state: GameState): void {
-  if (state.winner !== null) return;
+  if (state.winner !== null || state.transition) return;
+  cleanResourceAssignments(state);
   for (const player of state.players) {
     const income = empireYields(state, player.id);
     player.gold = Math.max(0, player.gold + income.gold);
     player.culture += income.culture;
     player.science += income.science;
+    const civic = advanceCivics(state, player, income);
+    if (civic && player.id === 0)
+      log(state, `${civic.name} completed. ${civic.description}`, 'good');
     if (player.research) {
       player.researchProgress += income.science;
       const tech = TECHS.find((t) => t.id === player.research)!;
@@ -971,34 +882,45 @@ export function endTurn(state: GameState): void {
     city.food += income.food;
     city.progress += income.production;
     city.hp = Math.min(100, city.hp + 5);
+    if (tickHappiness(state, city) && city.owner === 0)
+      log(state, `${city.name} begins a celebration: +20% yields for 10 turns.`, 'good');
     const threshold = 14 + city.population * 8;
     if (city.food >= threshold) {
       city.food -= threshold;
       city.population++;
-      claim(state, city, 2);
+      city.pendingGrowth++;
       if (city.owner === 0)
-        log(state, `${city.name} has grown to ${city.population} citizens.`, 'good');
+        log(
+          state,
+          `${city.name} has grown to ${city.population}. Choose a rural expansion or specialist.`,
+          'good',
+        );
     }
     const product = productInfo(city.production);
-    if (city.progress >= product.cost) {
+    if (city.kind === 'city' && city.progress >= product.cost) {
       let completed = true;
       if (isUnit(city.production)) {
-        const spawn = [state.tiles[city.tile], ...neighbors(state, state.tiles[city.tile])].find(
-          (t) =>
-            !['mountain', 'ocean'].includes(t.terrain) &&
-            !state.units.some((u) => u.tile === t.id) &&
-            !state.cities.some((c) => c.tile === t.id && c.owner !== city.owner),
-        );
+        const spawn = spawnTile(state, city);
         if (spawn) addUnit(state, city.owner, city.production, spawn.id);
         else {
           completed = false;
           city.progress = product.cost;
         }
-      } else city.buildings.push(city.production);
+      } else {
+        const site =
+          buildingSites(state, city, city.production).find((t) => t.id === city.projectTile) ??
+          buildingSites(state, city, city.production)[0];
+        completed = !!site && placeBuilding(state, city, city.production, site.id);
+        if (!completed) city.progress = product.cost;
+      }
       if (completed) {
         if (city.owner === 0) log(state, `${city.name} completed ${product.name}.`, 'good');
+        delete city.projectProgress[city.production];
         city.progress = Math.max(0, city.progress - product.cost);
         city.production = city.owner === 0 ? 'warrior' : chooseAIProduction(state, city);
+        city.projectTile = isUnit(city.production)
+          ? null
+          : (buildingSites(state, city, city.production)[0]?.id ?? null);
       }
     }
   }
@@ -1013,7 +935,14 @@ export function endTurn(state: GameState): void {
   state.turn++;
   for (const unit of state.units.filter((u) => u.owner === 0))
     reveal(state, state.tiles[unit.tile], unit.kind === 'scout' ? 3 : 2);
+  cleanResourceAssignments(state);
   checkVictory(state);
+  if (state.winner === null && tickAge(state))
+    log(
+      state,
+      `${AGES[state.age]} draws to a close. Choose the civilization that will carry your legacy into the next age.`,
+      'good',
+    );
 }
 
 export const SAVE_KEY = 'empires-of-earth-save-v1';
@@ -1025,7 +954,7 @@ export function deserialize(text: string): GameState {
   const integer = (n: unknown) => Number.isSafeInteger(n);
   if (
     !s ||
-    s.version !== 1 ||
+    ![1, 2].includes(Number(s.version)) ||
     !integer(s.seed) ||
     !integer(s.rng) ||
     !integer(s.turn) ||
@@ -1058,7 +987,8 @@ export function deserialize(text: string): GameState {
         !(t.owner === null || owner(t.owner)) ||
         (t.resource !== undefined &&
           !['wheat', 'iron', 'gold', 'deer', 'fish'].includes(t.resource)) ||
-        (t.improvement !== undefined && !['farm', 'mine'].includes(t.improvement)),
+        (t.improvement !== undefined &&
+          !['farm', 'mine', 'lumber', 'fishery'].includes(t.improvement)),
     )
   )
     throw new Error('The world data in this save is invalid.');
@@ -1159,5 +1089,7 @@ export function deserialize(text: string): GameState {
     throw new Error('This save contains conflicting entities.');
   if ((s.winner === null) !== (s.victory === null))
     throw new Error('This save has an incomplete victory result.');
+  if (Number(s.version) === 1) upgradeLegacySave(s);
+  validateCampaign(s);
   return s;
 }

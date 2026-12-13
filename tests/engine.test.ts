@@ -22,6 +22,9 @@ import {
   improve,
   cityYields,
   type GameState,
+  transitionAge,
+  CIVILIZATIONS,
+  TURN_LIMIT,
 } from '../src/engine.ts';
 
 test('seeded worlds are repeatable and different seeds change geography', () => {
@@ -104,7 +107,9 @@ test('diplomacy validates treasury, maintains trade, and stops it on war', () =>
 test('builders improve owned land once and fortification heals units', () => {
   const s = newGame();
   const c = s.cities[0];
-  const t = neighbors(s, s.tiles[c.tile]).find((t) => !s.units.some((u) => u.tile === t.id))!;
+  const t = neighbors(s, s.tiles[c.tile]).find(
+    (t) => !t.improvement && !s.units.some((u) => u.tile === t.id),
+  )!;
   t.terrain = 'grassland';
   const u = addUnit(s, 0, 'builder', t.id);
   const food = cityYields(s, c).food;
@@ -137,8 +142,15 @@ test('versioned saves round trip and reject broken state', () => {
 test('all victory routes finish the game and prevent further turns', () => {
   for (const mode of ['culture', 'science', 'domination'] as const) {
     const s = newGame();
-    if (mode === 'culture') s.players[0].culture = CULTURE_TARGET;
-    if (mode === 'science') s.cities[0].buildings.push('observatory');
+    if (mode === 'culture') {
+      s.age = 2;
+      s.players[0].culture = CULTURE_TARGET;
+      s.players[0].civics.push('massmedia');
+    }
+    if (mode === 'science') {
+      s.age = 2;
+      s.cities[0].buildings.push('launch');
+    }
     if (mode === 'domination') s.cities.forEach((c) => (c.owner = 0));
     checkVictory(s);
     assert.equal(s.winner, 0);
@@ -175,7 +187,9 @@ test('save import rejects prototype names and inconsistent victory results', () 
 test('long simulations preserve valid state and terminate with a winner', () => {
   for (const seed of [1, 73421, 42, 999]) {
     const s: GameState = newGame(seed);
-    while (s.winner === null && s.turn < 120) {
+    while (s.winner === null && s.turn < TURN_LIMIT) {
+      if (s.transition)
+        transitionAge(s, CIVILIZATIONS.find((c) => c.age === s.transition!.to)!.id, null);
       if (!s.players[0].research) {
         const tech = availableTechs(s.players[0])[0];
         if (tech) setResearch(s, tech.id);
