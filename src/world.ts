@@ -11,6 +11,7 @@ import {
   neighbors,
   reachable,
   rangedTargets,
+  routeActive,
   tileAt,
 } from './engine';
 
@@ -109,6 +110,7 @@ export class World {
   selectionGroup = new THREE.Group();
   borderGroup = new THREE.Group();
   waterDetails = new THREE.Group();
+  routeGroup = new THREE.Group();
   state: GameState;
   callbacks: WorldCallbacks;
   selected: number | null = null;
@@ -183,6 +185,7 @@ export class World {
       this.cityGroup,
       this.selectionGroup,
       this.borderGroup,
+      this.routeGroup,
       this.waterDetails,
     );
     const sea = new THREE.Mesh(
@@ -300,6 +303,7 @@ export class World {
       this.buildBorders();
     }
     this.buildCities();
+    this.buildRoutes();
     this.setSelection(
       this.selected,
       this.selectedUnit ? state.units.find((u) => u.id === this.selectedUnit!.id) : undefined,
@@ -593,6 +597,39 @@ export class World {
       }
     }
     batch.finish(this.cityGroup);
+  }
+  buildRoutes() {
+    clearGroup(this.routeGroup);
+    for (const route of this.state.tradeRoutes ?? []) {
+      const vertices: number[] = [];
+      for (let i = 1; i < route.path.length; i++) {
+        const from = this.state.tiles[route.path[i - 1]],
+          to = this.state.tiles[route.path[i]];
+        if (!from.revealed || !to.revealed) continue;
+        const a = position(from),
+          b = position(to);
+        vertices.push(a.x, elevation(from) + 0.08, a.z, b.x, elevation(to) + 0.08, b.z);
+      }
+      const line = new THREE.LineSegments(
+        new THREE.BufferGeometry().setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute(vertices, 3),
+        ),
+        new THREE.LineDashedMaterial({
+          color: routeActive(this.state, route)
+            ? route.owner === 0
+              ? '#f0d894'
+              : '#c8b998'
+            : '#ba7762',
+          dashSize: 0.22,
+          gapSize: 0.12,
+          transparent: true,
+          opacity: 0.9,
+        }),
+      );
+      line.computeLineDistances();
+      this.routeGroup.add(line);
+    }
   }
   buildBorders() {
     clearGroup(this.borderGroup);

@@ -27,6 +27,7 @@ import {
   supportingCommander,
   packedUnits,
   commanderCapacity,
+  atWar,
   canSettle,
   score,
 } from './engine';
@@ -47,13 +48,32 @@ export function header(s: GameState) {
   const yields = empireYields(s),
     player = s.players[0];
   return `<a class="wordmark" href="#" data-action="home" aria-label="Center on your capital"><span class="brand-crest">${crest}</span><span>EMPIRES<small>OF EARTH</small></span></a>
-  <div class="resource-bar"><div class="resource gold" title="Treasury · Income minus unit upkeep">${icon('coins', 21)}<div><b>${player.gold}</b><small>+${yields.gold} <span>/ turn</span></small></div></div><div class="resource science" title="Science produced each turn">${icon('science', 21)}<div><b>+${yields.science}</b><small>Science</small></div></div><div class="resource culture" title="Culture · ${CULTURE_TARGET} needed for victory">${icon('culture', 21)}<div><b>${player.culture}<em>+${yields.culture}</em></b><small>Culture</small></div></div><div class="resource food" title="Total surplus food per turn">${icon('wheat', 21)}<div><b>+${yields.food}</b><small>Food</small></div></div><div class="resource production" title="Total production per turn">${icon('hammer', 21)}<div><b>+${yields.production}</b><small>Production</small></div></div></div>
+  <div class="resource-bar"><div class="resource gold" title="Treasury · Income minus unit upkeep">${icon('coins', 21)}<div><b>${player.gold}</b><small>+${yields.gold} <span>/ turn</span></small></div></div><div class="resource science" title="Science produced each turn">${icon('science', 21)}<div><b>+${yields.science}</b><small>Science</small></div></div><div class="resource culture" title="Culture · ${CULTURE_TARGET} needed for victory">${icon('culture', 21)}<div><b>${player.culture}<em>+${yields.culture}</em></b><small>Culture</small></div></div><div class="resource food" title="Total surplus food per turn">${icon('wheat', 21)}<div><b>+${yields.food}</b><small>Food</small></div></div><div class="resource production influence" title="Influence for agreements and war support">${icon('handshake', 21)}<div><b>${player.influence}</b><small>Influence</small></div></div></div>
   <div class="header-end"><div class="date"><span>${esc(year(s.turn))}</span><small>TURN ${s.turn} / ${TURN_LIMIT}</small></div>${tool('help', 'help', 'How to play (H)')}${tool('menu', 'menu', 'Game menu')}</div>`;
 }
 export function unitPanel(s: GameState, u: Unit) {
   const data = UNITS[u.kind];
   const tile = s.tiles[u.tile];
-  return `<div class="inspector-title"><span class="inspector-icon">${icon(data.icon, 25)}</span><div><span class="eyebrow">${u.owner === 0 ? 'YOUR UNIT' : esc(s.players[u.owner].name)}</span><h2>${data.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="unit-stats">${stat('move', `${u.moves}/${unitMoves(u)} movement`)}${stat('heart', `${u.hp} HP`)}${data.strength ? stat('swords', strength(s, u)) : ''}${data.range ? stat('crosshair', `${data.range} range`) : ''}</div><p class="unit-description">${data.description}</p>${supportingCommander(s, u) ? `<div class="command-support">${icon('flag', 13)} Commander support active</div>` : ''}${u.owner === 0 ? `<div class="unit-actions">${u.kind === 'commander' ? button('army', `Manage army · ${packedUnits(s, u).length}/${commanderCapacity(u)}`, 'flag', 'primary small', `data-id="${u.id}"`) : u.kind === 'settler' ? button('settle', 'Found town', 'flag', 'primary small', `data-id="${u.id}" ${!canSettle(s, u) ? 'disabled' : ''}`) : u.kind === 'builder' ? button('improve', tile.terrain === 'hills' ? 'Build mine' : 'Build farm', 'hammer', 'primary small', `data-id="${u.id}"`) : button('fortify', u.fortified ? 'Fortified' : 'Fortify & heal', 'shield', 'secondary small', `data-id="${u.id}"`)}${button('next-unit', 'Next unit', 'arrow-right', 'text-button')}</div><div class="movement-tip">${icon('dot', 13)} ${u.moves > 0 ? (data.range ? 'Select a red target to fire, or a pale hex to move.' : 'Select a highlighted hex to move') : 'Movement spent. End your turn to continue.'}</div>` : ''}`;
+  return `<div class="inspector-title"><span class="inspector-icon">${icon(data.icon, 25)}</span><div><span class="eyebrow">${u.owner === 0 ? 'YOUR UNIT' : esc(s.players[u.owner].name)}</span><h2>${data.name}</h2></div>${tool('deselect', 'x', 'Close selection')}</div><div class="unit-stats">${stat('move', `${u.moves}/${unitMoves(u)} movement`)}${stat('heart', `${u.hp} HP`)}${data.strength ? stat('swords', strength(s, u)) : ''}${data.range ? stat('crosshair', `${data.range} range`) : ''}</div><p class="unit-description">${data.description}</p>${supportingCommander(s, u) ? `<div class="command-support">${icon('flag', 13)} Commander support active</div>` : ''}${
+    u.owner === 0
+      ? `<div class="unit-actions">${u.kind === 'merchant' ? button('trade-routes', 'Establish trade', 'coins', 'primary small', `data-id="${u.id}"`) : u.kind === 'commander' ? button('army', `Manage army · ${packedUnits(s, u).length}/${commanderCapacity(u)}`, 'flag', 'primary small', `data-id="${u.id}"`) : u.kind === 'settler' ? button('settle', 'Found town', 'flag', 'primary small', `data-id="${u.id}" ${!canSettle(s, u) ? 'disabled' : ''}`) : u.kind === 'builder' ? button('improve', tile.terrain === 'hills' ? 'Build mine' : 'Build farm', 'hammer', 'primary small', `data-id="${u.id}"`) : button('fortify', u.fortified ? 'Fortified' : 'Fortify & heal', 'shield', 'secondary small', `data-id="${u.id}"`)}${button('next-unit', 'Next unit', 'arrow-right', 'text-button')}</div>${(
+          s.tradeRoutes ?? []
+        )
+          .filter((r) => atWar(s, u.owner, r.owner) && r.path.includes(u.tile))
+          .map((r) =>
+            button(
+              'plunder-route',
+              'Plunder trade route',
+              'coins',
+              'text-button danger',
+              `data-id="${u.id}" data-route="${r.id}"`,
+            ),
+          )
+          .join(
+            '',
+          )}<div class="movement-tip">${icon('dot', 13)} ${u.moves > 0 ? (data.range ? 'Select a red target to fire, or a pale hex to move.' : 'Select a highlighted hex to move') : 'Movement spent. End your turn to continue.'}</div>`
+      : ''
+  }`;
 }
 export function tilePanel(s: GameState, tile: Tile) {
   const y = tileYields(tile),
@@ -93,16 +113,6 @@ export function researchDialog(s: GameState) {
   ).join(
     '',
   )}</div><p class="fine-print">Changing research resets progress on the current discovery.</p>`;
-}
-export function diplomacyDialog(s: GameState) {
-  return `<div class="dialog-heading"><span class="eyebrow">THE WORLD BEYOND YOUR BORDERS</span><h2>A meeting of civilizations</h2><p>Build lasting friendships. Or test the strength of your rivals.</p></div><div class="diplomacy-grid">${s.relations
-    .map((r) => {
-      const p = s.players[r.player];
-      return `<section class="rival-card ${!r.met ? 'undiscovered' : ''}"><div class="rival-banner" style="--rival-color:${p.color}"><span class="rival-seal">${icon(r.met ? (r.player === 1 ? 'sun' : 'tree') : 'compass', 42)}</span><span class="eyebrow">${r.met ? (r.status === 'war' ? 'AT WAR' : r.favor >= 30 ? 'FRIENDLY' : r.favor < 0 ? 'WARY' : 'AT PEACE') : 'NOT YET ENCOUNTERED'}</span></div><div class="rival-info"><h3>${r.met ? p.name : 'An unknown civilization'}</h3><p>${r.met ? `Led by ${p.leader}` : 'Send your scouts farther to discover who shares this world.'}</p>${r.met ? `<div class="rival-stats">${stat('landmark', s.cities.filter((c) => c.owner === p.id).length + ' cities')}${stat('trophy', score(s, p.id) + ' score')}</div><div class="diplomacy-actions">${r.status === 'war' ? button('diplomacy-action', 'Negotiate peace · 60 gold', 'handshake', 'secondary', `data-player="${p.id}" data-kind="peace"`) : `${button('diplomacy-action', r.trade ? `Trade active · ${r.trade} turns` : 'Trade agreement · 30 gold', 'coins', 'secondary', `data-player="${p.id}" data-kind="trade" ${r.trade ? 'disabled' : ''}`)}${button('diplomacy-action', 'Send a gift · 25 gold', 'sparkles', 'secondary', `data-player="${p.id}" data-kind="gift"`)}${button('confirm-war', 'Declare war', 'swords', 'text-button danger', `data-player="${p.id}"`)}`}</div>` : ''}</div></section>`;
-    })
-    .join(
-      '',
-    )}</div><p class="fine-print">Trade agreements provide +3 gold each turn for 15 turns. Gifts improve relations by 25.</p>`;
 }
 export function victoryDialog(s: GameState) {
   const p = s.players[0],

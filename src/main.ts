@@ -46,12 +46,22 @@ import {
   deployUnit,
   deploymentSites,
   promoteCommander,
+  proposeAgreement,
+  supportAgreement,
+  influenceAction,
+  declineOffer,
+  establishTradeRoute,
+  cancelTradeRoute,
+  cleanResourceAssignments,
+  plunderTradeRoute,
+  type AgreementKind,
 } from './engine';
 import { World } from './world';
 import { icon, crest, esc } from './icons';
 import * as view from './views';
 import * as empire from './empireViews';
 import { armyDialog } from './warfareViews';
+import { diplomacyDialog, tradeDialog } from './diplomacyViews';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 let state: GameState;
@@ -92,6 +102,7 @@ $('.world-navigation').insertAdjacentHTML(
   view.tool('empire', 'landmark', 'Settlements') +
     view.tool('civics', 'culture', 'Civics and government') +
     view.tool('resources', 'coins', 'Resource allocation') +
+    view.tool('trade-routes', 'ship', 'Trade routes') +
     view.tool('campaign', 'flag', 'Ages and legacies'),
 );
 app.insertAdjacentHTML('beforeend', '<div id="placement-banner" hidden></div>');
@@ -432,7 +443,12 @@ function openDialog(kind: string, id?: number) {
     );
     if (!commander) return;
     html = armyDialog(state, commander);
-  } else if (kind === 'diplomacy') html = view.diplomacyDialog(state);
+  } else if (kind === 'diplomacy') html = diplomacyDialog(state);
+  else if (kind === 'trade-routes')
+    html = tradeDialog(
+      state,
+      state.units.find((u) => u.id === id && u.kind === 'merchant' && u.owner === 0),
+    );
   else if (kind === 'victory') {
     html = view.victoryDialog(state);
     size = 'wide';
@@ -556,9 +572,57 @@ async function handleAction(element: HTMLElement, event: MouseEvent) {
       'campaign',
       'settlement',
       'army',
+      'trade-routes',
     ].includes(action)
   ) {
     openDialog(action, id);
+    return;
+  }
+  if (
+    action === 'propose-agreement' ||
+    action === 'support-agreement' ||
+    action === 'influence-action' ||
+    action === 'decline-offer'
+  ) {
+    const partner = Number(element.dataset.player);
+    const error =
+      action === 'propose-agreement'
+        ? proposeAgreement(state, partner, element.dataset.kind as AgreementKind)
+        : action === 'support-agreement'
+          ? supportAgreement(state, partner, element.dataset.kind as AgreementKind)
+          : action === 'decline-offer'
+            ? declineOffer(state, partner)
+            : influenceAction(state, partner, element.dataset.kind as 'sanction' | 'war-support');
+    applyAction(error);
+    if (!error) openDialog('diplomacy');
+    return;
+  }
+  if (action === 'establish-route') {
+    const error = establishTradeRoute(state, id, Number(element.dataset.city));
+    if (!error) selectedUnitId = null;
+    applyAction(error);
+    if (!error) openDialog('trade-routes');
+    return;
+  }
+  if (action === 'cancel-route') {
+    const error = cancelTradeRoute(state, id);
+    cleanResourceAssignments(state);
+    applyAction(error);
+    if (!error) openDialog('trade-routes');
+    return;
+  }
+  if (action === 'focus-route') {
+    const route = state.tradeRoutes?.find((r) => r.id === id);
+    if (route) {
+      closeDialog();
+      world?.focus(route.path[Math.floor(route.path.length / 2)]);
+    }
+    return;
+  }
+  if (action === 'plunder-route') {
+    const error = plunderTradeRoute(state, Number(element.dataset.route), id);
+    cleanResourceAssignments(state);
+    applyAction(error);
     return;
   }
   if (action === 'choose-research') {

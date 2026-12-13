@@ -2615,6 +2615,175 @@ kbd {
   gap: 6px;
   margin-top: 10px;
 }
+.diplomatic-treasury,
+.trade-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  background: #e6ebd7;
+  margin-bottom: 24px;
+}
+.diplomatic-treasury b {
+  font: 600 30px var(--serif);
+}
+.diplomatic-treasury > span {
+  flex: 1;
+  font-size: 11px;
+  color: #7b886c;
+}
+.agreement-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.agreement-item > div {
+  flex: 1;
+}
+.agreement-item b {
+  font-size: 12px;
+  font-weight: 500;
+}
+.agreement-item small {
+  display: block;
+  font-size: 10px;
+  color: #7c886e;
+  line-height: 1.7;
+  margin: 6px 0;
+}
+.agreement-item .text-button {
+  font-size: 10px;
+  padding: 5px 0;
+  text-align: left;
+}
+.diplomatic-offer {
+  background: #e2e8cd;
+  padding: 16px;
+  margin: 15px 0;
+  border: 1px solid #b4c29c;
+}
+.diplomatic-offer > b {
+  font: 500 24px var(--serif);
+}
+.diplomatic-offer > .text-button {
+  margin-left: 10px;
+}
+.diplomatic-warning {
+  font-size: 10px;
+  padding: 12px;
+  border: 1px solid #d1ab83;
+  color: #a0694e;
+}
+.war-support-panel {
+  background: #efe3d0;
+  padding: 18px;
+  margin: 18px 0;
+}
+.war-support-panel > b {
+  font: 500 26px var(--serif);
+}
+.war-support-panel p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.trade-summary {
+  gap: 30px;
+}
+.merchant-destinations {
+  padding: 22px;
+  border: 1px solid #becaa9;
+  background: #e8edda;
+  margin-bottom: 24px;
+}
+.merchant-destinations > h3 {
+  font: 500 28px var(--serif);
+  margin: 0 0 10px;
+}
+.merchant-destinations > p {
+  font-size: 11px;
+  color: #7d886e;
+}
+.trade-destination {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 15px;
+  background: #f6f4e9;
+  border: 1px solid #cbd5b8;
+  width: 100%;
+  text-align: left;
+  margin-top: 12px;
+}
+.trade-destination > span {
+  flex: 1;
+}
+.trade-destination b {
+  font: 500 24px var(--serif);
+}
+.trade-destination small {
+  display: block;
+  color: #7d886e;
+  font-size: 10px;
+  margin-top: 5px;
+}
+.trade-route {
+  padding: 20px;
+  border: 1px solid #d1dac0;
+  background: #eff0e3;
+  margin-bottom: 12px;
+}
+.trade-route > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.trade-route > div > span {
+  flex: 1;
+}
+.trade-route h3 {
+  font: 500 27px var(--serif);
+  margin: 0 0 7px;
+}
+.trade-route small {
+  font-size: 9px;
+  color: #7d886e;
+}
+.trade-route p {
+  font-size: 11px;
+  color: #7d886e;
+  line-height: 1.7;
+}
+.trade-route > div:last-child {
+  justify-content: space-between;
+}
+@media (max-width: 720px) {
+  .diplomatic-treasury {
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 15px;
+  }
+  .diplomatic-treasury > button {
+    width: 100%;
+  }
+  .trade-summary {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .trade-summary .inline-stat {
+    font-size: 11px;
+  }
+  .merchant-destinations {
+    padding: 17px;
+  }
+  .trade-route {
+    padding: 16px;
+  }
+  .trade-route h3 {
+    font-size: 25px;
+  }
+}
 .combat-preview {
   display: flex;
   flex-direction: column;
