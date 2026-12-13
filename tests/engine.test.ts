@@ -51,7 +51,8 @@ test('builders improve owned land once and fortification heals units', () => {
   const warrior = s.units.find(u => u.owner === 0)!; warrior.hp = 40; fortify(s, warrior.id); endTurn(s); assert.equal(warrior.hp, 58);
 });
 test('versioned saves round trip and reject broken state', () => {
-  const s = newGame(); endTurn(s); assert.deepEqual(deserialize(serialize(s)), s);
+  const s = newGame(); endTurn(s); const restored = deserialize(serialize(s)); assert.equal(serialize(restored), serialize(s));
+  endTurn(s); endTurn(restored); assert.equal(serialize(restored), serialize(s));
   assert.throws(() => deserialize('{}')); const invalid = structuredClone(s); invalid.units[0].tile = -1; assert.throws(() => deserialize(JSON.stringify(invalid)));
   const badTech = structuredClone(s); badTech.players[0].research = 'missing'; assert.throws(() => deserialize(JSON.stringify(badTech)));
 });

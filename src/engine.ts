@@ -72,7 +72,7 @@ function addCity(state: GameState, owner: number, tile: number, capital = false)
   const count = state.cities.filter(c => c.owner === owner).length;
   const city: City = { id: state.nextId++, name: names[owner][count] ?? `Colony ${count + 1}`, owner, tile, population: capital ? 2 : 1, food: 0, production: 'monument', progress: 0, buildings: [], hp: 100, capital };
   state.cities.push(city); claim(state, city); state.tiles[tile].owner = owner;
-  if (owner === 0) reveal(state, state.tiles[tile], capital ? 6 : 3);
+  if (owner === 0) reveal(state, state.tiles[tile], capital ? 8 : 3);
   return city;
 }
 export function newGame(seed = 73421): GameState {
@@ -100,8 +100,11 @@ export function newGame(seed = 73421): GameState {
     const tile = state.tiles[id]; tile.terrain = 'grassland'; tile.resource = undefined;
     for (const [i, near] of neighbors(state, tile).entries()) { near.terrain = ['grassland', 'plains', 'forest', 'grassland', 'hills', 'plains'][i] as Terrain; near.resource = i === 0 ? 'wheat' : undefined; }
     addCity(state, owner, id, true);
-    addUnit(state, owner, 'scout', neighbors(state, tile)[1].id);
-    addUnit(state, owner, 'warrior', neighbors(state, tile)[3].id);
+    const scoutTile = tileAt(state, tile.q + 2, tile.r - 1)!;
+    const warriorTile = tileAt(state, tile.q - 2, tile.r + 1)!;
+    scoutTile.terrain = 'grassland'; warriorTile.terrain = 'plains';
+    addUnit(state, owner, 'scout', scoutTile.id);
+    addUnit(state, owner, 'warrior', warriorTile.id);
   }
   log(state, 'Aurelia is founded. The first page of your history begins.', 'good');
   return state;

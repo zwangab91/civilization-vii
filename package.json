@@ -11,8 +11,10 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "three": "^0.182.0",
-    "lucide": "^0.468.0"
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "lucide": "^0.468.0",
+    "three": "^0.182.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.57.0",
